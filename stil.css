@@ -79,6 +79,8 @@ label.an { justify-content:space-between; } label.an > span:not(.punkt) { flex:1
 .kopie + .kopie { border-top:1px solid var(--fein); } .kopie input[type=text] { margin:0 0 10px; } .uhrzeit { display:flex; align-items:center; gap:4px; } .uhrzeit select { padding:8px 4px; text-align:center; }
 .auswahl { display:flex; flex-wrap:wrap; gap:8px; } .pille { position:relative; flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:8px; margin:0; min-height:44px; padding:8px 12px; border:1px solid var(--linie); border-radius:10px; cursor:pointer; white-space:nowrap; font-size:15px; } .pille input { position:absolute; opacity:0; inset:0; width:100%; height:100%; } .pille:has(:checked) { border-color:var(--text); background:var(--grund); font-weight:600; } .pille:has(:focus-visible) { outline:2px solid var(--akzent); outline-offset:2px; }
 
+.stehtin { margin:0 0 14px; font-size:15px; } .stehtin > div { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-height:28px; } .kalname { display:inline-flex; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere; }
+
 /* Verwaltung */
 .hinweis, .frage { background:var(--warngrund); color:var(--warn); padding:12px 14px; border-radius:12px; margin-bottom:12px; } .hinweis > :first-child { margin-top:0; } .hinweis button, .frage button { color:var(--text); } .frage h2 { font-size:16px; }
 .eintrag { border-top:1px solid var(--fein); padding:14px 0; overflow-wrap:anywhere; } .eintrag:first-of-type { border-top:0; } .teil { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px; } .teil button { flex:none; font-size:14px; min-height:38px; }

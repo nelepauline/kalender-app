@@ -5,14 +5,16 @@ let fensterNr = 0;
 function oeffneNeu(v) {
   const von = v.von || alsUhr(Math.min(1380, (Math.floor(jetzt() / 60) + 1) * 60));
   const tag = v.tag || anker, ende = Math.min(1435, minuten(von) + 60), mein = ein.kalender.filter(k => k.art === 'mein');
+  if (!mein.length) { melde('Es gibt keinen eigenen Kalender mehr, in den der Termin kann.', true); return; }
   baueFenster({ neu: true, name: '', ort: '', notizen: '', ganztags: !!v.ganztags, tag, bisTag: tag, von, bis: alsUhr(ende), darf: true, eigen: true, mein: mein[0].kuerzel, teile: [], gruppe: '' });
 }
 async function oeffneTermin(t) {
   const nr = ++fensterNr, warten = el('p', 'Wird geladen …', 'leise'), fuer = zugang;
-  rahmen(t.name, null, [warten]);
+  const hier = { id: t.kal, name: t.k.name, farbe: t.k.farbe };
+  rahmen(t.name, null, [stehtIn(hier, []), warten]);
   try {
     const i = await frage('terminInfo', [t.kal, t.ev]);
-    if (nr === fensterNr && fuer === zugang && $('fenster').open) baueFenster(i);
+    if (nr === fensterNr && fuer === zugang && $('fenster').open) baueFenster(i, hier);
   } catch (f) { if (nr === fensterNr) warten.textContent = f.message; }
 }
 function rahmen(titelText, speichern, teile) {
@@ -36,7 +38,21 @@ $('fenster').onclick = e => { if (e.target === $('fenster')) schliesse(); }; // 
 
 function punkt(farbe) { const i = el('i', '', 'punkt'); i.style.background = farbe; return i; }
 
-function baueFenster(t) {
+/** Zeigt, in welchem Kalender der angetippte Termin steht und mit welchen er verknüpft ist. */
+function stehtIn(hier, teile) {
+  const box = el('div', '', 'stehtin'), zeile = (text, liste) => {
+    const z = el('div'); z.append(el('span', text, 'leise'));
+    liste.forEach(k => { const s = el('span', '', 'kalname'); s.append(punkt(k.farbe), k.name); z.append(s); });
+    box.append(z);
+  };
+  const andere = teile.map(x => { const k = ein.kalender.find(y => y.kuerzel && y.kuerzel === x.kuerzel); return { id: k && k.id, name: x.kalender, farbe: k ? k.farbe : 'var(--leise)' }; })
+    .filter(k => k.id ? k.id !== hier.id : k.name !== hier.name);
+  zeile('Kalender:', [hier]);
+  if (andere.length) zeile('Auch in:', andere);
+  return box;
+}
+
+function baueFenster(t, hier) {
   const feld = (text, wert, lang) => {
     const l = el('label'), i = el(lang ? 'textarea' : 'input');
     if (lang) i.rows = 3; else i.type = 'text';
@@ -46,6 +62,7 @@ function baueFenster(t) {
   const [lName, name] = feld('Name', t.name), [lOrt, ort] = feld('Ort', t.ort), [lNotiz, notiz] = feld('Notizen', t.notizen, true);
   lName.className = 'nurname'; name.className = 'titelfeld'; name.placeholder = 'Name';
   const zeit = zeitWahl(t, !t.darf), teile = [lName, zeit.box], mein = ein.kalender.filter(k => k.art === 'mein'), geteilt = ein.kalender.filter(k => k.art === 'geteilt');
+  if (hier) teile.splice(1, 0, stehtIn(hier, t.teile));
   if (t.serie) teile.push(el('p', t.darf ? 'Termin einer Serie: Eine neue Zeit gilt nur für diesen Tag. Alles andere gilt für die ganze Serie.' : 'Termin einer Serie', 'leise'));
 
   // Wiederholen (nur beim Anlegen)
@@ -120,7 +137,7 @@ function baueFenster(t) {
     else {
       s.append(el('p', (t.darf ? 'Dieser Termin steht nur in „' + t.teile[0].kalender + '“.' : 'Diesen Termin kannst du hier nicht ändern' + (t.von_wem ? ' (von ' + t.von_wem + ')' : '') + '.') + ' Übernimm ihn, dann steht er verknüpft in deinem Kalender:'));
       const r = el('div', '', 'reihe');
-      mein.forEach(k => { const b = el('button'); b.type = 'button'; b.append(punkt(k.farbe), k.name); b.onclick = () => ruf('uebernehmen', [t.kal, t.ev, k.kuerzel], i => { baueFenster(i); melde('Übernommen.'); veraltet(); }, 'Wird übernommen …'); r.append(b); });
+      mein.forEach(k => { const b = el('button'); b.type = 'button'; b.append(punkt(k.farbe), k.name); b.onclick = () => ruf('uebernehmen', [t.kal, t.ev, k.kuerzel], i => { baueFenster(i, hier); melde('Übernommen.'); veraltet(); }, 'Wird übernommen …'); r.append(b); });
       s.append(r);
     }
     teile.push(s);
@@ -146,7 +163,7 @@ function baueFenster(t) {
   if (t.darf) {
     s = el('button', 'Speichern', 'haupt'); s.type = 'button';
     s.onclick = () => {
-      const fertig = text => () => { schliesse(true); melde(text); veraltet(); frischeStand(); };
+      const fertig = text => r => { schliesse(true); const f = r.fehlt || []; melde(f.length ? text + ' Nur in „' + f.join('“ und „') + '“ nicht: Den Kalender gibt es nicht mehr.' : text, !!f.length); veraltet(); frischeStand(); };
       const z = zeit.lesen();
       if (!name.value.trim()) { melde('Bitte einen Namen eingeben.', true); name.focus(); return; }
       if (t.neu) {

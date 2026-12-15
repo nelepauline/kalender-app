@@ -53,6 +53,12 @@ function zeigeAlles(d) {
   }));
   zeigeListe(d);
 }
+/** Ist ein Kalender verschwunden, herausgenommen oder wieder da? Dann die Kalenderliste neu holen. */
+async function pruefeKalender(d) {
+  const weg = (d.verschwunden || []).map(v => v.id), z = zugang;
+  if (!ein.kalender.some(k => (k.art === 'weg') !== weg.includes(k.id))) return;
+  try { const e = await frage('einstellungenLaden', []); if (z !== zugang) return; ein = e; zeigeKalender(); zeichne(); lade(); ladeEingang(); } catch (f) { /* beim nächsten Mal */ }
+}
 /** Fragen, Hinweise und verknüpfte Termine leise neu holen. */
 async function frischeStand() {
   const z = zugang;
@@ -166,7 +172,7 @@ function zeigeEingang() {
     return e;
   });
   if (eingang.fehler.length) teile.push(el('p', 'Nicht gelesen werden konnte: ' + eingang.fehler.join(', '), 'leise'));
-  const fragen = stand ? stand.fragen.length + stand.loeschfragen.length : 0, n = fragen + eingang.termine.length;
+  const fragen = stand ? stand.fragen.length + stand.loeschfragen.length + (stand.verschwunden || []).length + (stand.vorschlaege || []).length : 0, n = fragen + eingang.termine.length;
   if (!n && !(stand && stand.hinweise.length)) teile.push(el('p', 'Alles erledigt. Neue Termine von anderen erscheinen hier.', 'leise'));
   $('eingangListe').replaceChildren(...teile);
   $('zahl').hidden = !n; $('zahl').textContent = n;

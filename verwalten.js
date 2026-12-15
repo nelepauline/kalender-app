@@ -4,8 +4,58 @@ let personen = null, sicht = 'kalender';
 
 const mitNeu = d => { zeigeListe(d); veraltet(); };
 
+/** Antwort zu einem gelöschten Kalender, in kleinen Paketen, damit Google nicht abbricht. */
+function kalenderWeg(v, was, ziel) {
+  let fertig = 0;
+  const weiter = () => ruf('kalenderWeg', [v.id, was, ziel || ''], r => {
+    fertig += r.fertig;
+    if (r.rest && r.fertig) return weiter();
+    mitNeu(r.stand);
+    melde(r.wiederDa ? '„' + v.name + '“ ist wieder da. Es wurde nichts geändert.' : r.rest ? 'Nicht alles hat geklappt: ' + r.fehler.join('; ') : '„' + v.name + '“ ist aus der App genommen.', true);
+  }, v.originale ? fertig + ' von ' + v.originale + ' Terminen erledigt …' : 'Wird aus der App genommen …');
+  weiter();
+}
+function kalenderFrage(v) {
+  const s = el('section', '', 'frage'), r = el('div', '', 'reihe'), knopf = (text, tun) => { const b = el('button', text); b.type = 'button'; b.onclick = tun; r.append(b); };
+  s.append(el('h2', 'Den Kalender „' + v.name + '“ gibt es nicht mehr'), el('p', 'Er wurde gelöscht oder ist für dich nicht mehr freigegeben.'));
+  if (v.eigen && !v.ziele.length) { s.append(el('p', 'Die App braucht mindestens einen eigenen Kalender. Darum kannst du ihn hier nicht herausnehmen.')); return s; }
+  if (!v.originale) {
+    s.append(el('p', 'Deine Termine in den anderen Kalendern bleiben stehen.'));
+    knopf('Aus der App nehmen', () => kalenderWeg(v, 'raus'));
+  } else {
+    const n = v.originale === 1 ? '1 verknüpfter Termin hatte' : v.originale + ' verknüpfte Termine hatten';
+    s.append(el('p', n + ' dort das Original. Die Kopien in den geteilten Kalendern stehen noch. Was soll damit passieren?'));
+    v.ziele.forEach(z => knopf('Originale neu in „' + z.name + '“ anlegen', () => kalenderWeg(v, 'holen', z.kuerzel)));
+    knopf('Kopien stehen lassen, nicht mehr verknüpfen', () => kalenderWeg(v, 'behalten'));
+    knopf('Kopien auch löschen', () => { if (confirm('Die Kopien von ' + (v.originale === 1 ? '1 Termin' : v.originale + ' Terminen') + ' in den geteilten Kalendern löschen? Auch die anderen sehen sie dann nicht mehr. In der App kannst du das nicht rückgängig machen. Termine von anderen bleiben.')) kalenderWeg(v, 'loeschen'); });
+  }
+  s.append(r); return s;
+}
+
+/** Jemand anderes hat verschoben: Du wählst, in welchen Kalendern die neue Zeit auch gelten soll. */
+function verschobenFrage(v) {
+  const s = el('section', '', 'frage'), r = el('div', '', 'reihe'), ja = el('button', 'In den markierten verschieben'), nein = el('button', 'Nichts ändern'), wahl = [];
+  s.append(el('h2', '„' + v.name + '“ wurde in „' + v.wo + '“ verschoben'),
+    el('p', 'Alt: ' + v.alt), el('p', 'Neu: ' + v.neu + (v.serie ? ' (ganze Serie)' : v.einzeln ? ' (nur dieser Termin der Serie)' : '')), el('p', 'Wo soll die neue Zeit auch gelten?'));
+  const pruefe = () => { ja.disabled = !wahl.some(([, c]) => c.checked); };
+  v.ziele.forEach(z => {
+    const l = el('label', '', 'wahl'), c = el('input'), k = ein && ein.kalender.find(x => x.id === z.kal);
+    c.type = 'checkbox'; c.checked = !z.von && !z.nurHand; c.onchange = pruefe; wahl.push([z.kal, c]);
+    l.append(c); if (k) l.append(punkt(k.farbe));
+    l.append(el('span', z.name + (z.von ? ' (Original von ' + z.von + ')' : ''))); s.append(l);
+  });
+  const antworte = nur => ruf('vorschlagBeantworten', [v.id, v.kal, v.start, nur], d => {
+    mitNeu(d);
+    melde(d.inzwischen ? 'Der Termin wurde inzwischen noch einmal geändert. Bitte schau noch einmal.' : nur.length ? 'Verschoben.' : 'Es bleibt, wie es ist.', !!d.inzwischen);
+  }, 'Wird gespeichert …');
+  ja.type = nein.type = 'button';
+  ja.onclick = () => antworte(wahl.filter(([, c]) => c.checked).map(([kal]) => kal));
+  nein.onclick = () => antworte([]);
+  pruefe(); r.append(ja, nein); s.append(r); return s;
+}
+
 function zeigeFragen(d) {
-  $('fragen').replaceChildren(...(d.fragen || []).map(f => {
+  $('fragen').replaceChildren(...(d.verschwunden || []).map(kalenderFrage), ...(d.vorschlaege || []).map(verschobenFrage), ...(d.fragen || []).map(f => {
     const s = el('section', '', 'frage'), r = el('div', '', 'reihe');
     s.append(el('h2', 'Du verschiebst einen Termin, den ' + f.wer + ' erstellt hat'), el('p', '„' + f.name + '“: von ' + f.alt + ' auf ' + f.neu));
     if (!f.darfAlle) s.append(el('p', 'Das Original liegt in einem gesperrten Kalender und bleibt, wie es ist.'));
@@ -28,7 +78,7 @@ function zeigeFragen(d) {
 function zeigeListe(d) {
   stand = d;
   zeigeFragen(d);
-  if (ein) zeigeEingang();
+  if (ein) { zeigeEingang(); pruefeKalender(d); }
   const h = $('hinweise');
   h.hidden = !d.hinweise.length;
   h.replaceChildren(el('h2', 'Hinweise'), ...d.hinweise.map(x => el('p', x.wann + ': ' + x.text)));

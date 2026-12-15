@@ -6,7 +6,7 @@ const wahl = Object.assign({ ansicht: 'woche', stunden: 'tag', filter: 'alle' },
 const merkeWahl = () => localStorage.setItem(MERKEN, JSON.stringify(wahl));
 /** „Meine“ und „Alle“ haben je eine eigene Auswahl: „Alle“ liegt beim Skript (k.an), „Meine“ nur auf diesem Gerät, ohne lesbare Kalender-Adressen. */
 const kurzform = id => { let h = 2166136261; for (const z of id) h = Math.imul(h ^ z.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
-const gewaehltIn = (k, filter) => { if (filter === 'alle') return k.an; const m = (wahl.meine || {})[kurzform(k.id)]; return m === undefined ? k.art === 'mein' : m; };
+const gewaehltIn = (k, filter) => { if (k.art === 'weg') return false; if (filter === 'alle') return k.an; const m = (wahl.meine || {})[kurzform(k.id)]; return m === undefined ? k.art === 'mein' : m; };
 const sichtbar = k => gewaehltIn(k, wahl.filter);
 let ein = null;      // { kalender, gruppen } vom Skript
 let anker = heute(); // Tag, um den sich die Ansicht dreht
@@ -32,7 +32,7 @@ async function ladeMonat(monat) {
     fach.termine = fach.termine.filter(t => !ids.includes(t.kal)).concat(r.termine);
     ids.forEach(i => fach.ids.add(i));
     if (fach.alt && ein.kalender.every(k => !sichtbar(k) || ids.includes(k.id))) { fach.alt = false; fach.ids = new Set(ids); } // andere Kalender neu holen, sobald sie gezeigt werden
-    if (r.fehler.length) melde('Nicht gelesen werden konnte: ' + r.fehler.map(i => kalenderMit(i).name).join(', '));
+    if (r.fehler.length && !$('meldung').textContent) melde('Nicht gelesen werden konnte: ' + r.fehler.map(i => kalenderMit(i).name).join(', '));
     zeichne();
   } catch (f) { if (meine === stufe && fuer === zugang) melde('Das hat nicht geklappt: ' + f.message, true); }
   finally { ids.forEach(i => fach.holt.delete(i)); laeuft--; zeigeArbeit(); }
