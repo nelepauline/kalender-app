@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Termine">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a21">
+<title>Meine Termine</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<section id="start" hidden>
+  <h1>Meine Termine</h1>
+  <form id="einrichten" hidden>
+    <p class="leise">Einmal verbinden. Alles wird verschlüsselt und nur auf diesem Gerät gespeichert.</p>
+    <label><span>Link zum Skript (endet auf /exec)</span><input type="url" id="eLink" required autocomplete="off"></label>
+    <label><span>Schlüssel</span><input type="password" id="eSchluessel" required autocomplete="off"></label>
+    <input type="text" name="username" value="Meine Termine" autocomplete="username" hidden>
+    <label><span>Neues Passwort für die App (mindestens 8 Zeichen)</span><input type="password" id="ePasswort" required minlength="8" autocomplete="new-password"></label>
+    <label><span>Passwort wiederholen</span><input type="password" id="ePasswort2" required autocomplete="new-password"></label>
+    <button class="haupt">Verbinden</button>
+  </form>
+  <form id="entsperren" hidden>
+    <input type="text" name="username" value="Meine Termine" autocomplete="username" hidden>
+    <label><span>Passwort</span><input type="password" id="passwort" required autocomplete="current-password"></label>
+    <button class="haupt">Öffnen</button>
+    <p><button type="button" id="vergessen">Passwort vergessen</button></p>
+  </form>
+  <p id="startMeldung" role="status"></p>
+</section>
+
+<main id="app" hidden>
+  <p id="meldung" role="status" class="leise"></p>
+  <div id="fragen"></div>
+  <section id="hinweise" class="hinweis" hidden></section>
+
+  <section id="kalender">
+    <div class="reihe">
+      <button data-filter="meine" aria-pressed="true">Meine</button>
+      <button data-filter="alle" aria-pressed="false">Alle</button>
+      <button id="neuLaden">Aktualisieren</button>
+    </div>
+    <div id="termine"></div>
+    <button id="weitere" class="voll" hidden>Weitere 4 Wochen</button>
+  </section>
+
+  <section id="neu" hidden>
+    <form id="form">
+      <label><span>Name</span><input type="text" id="name" required></label>
+      <div id="neuZeit"></div>
+      <label><span>Ort (freiwillig)</span><input type="text" id="ort"></label>
+      <label><span>Notizen (freiwillig)</span><textarea id="notizen" rows="3"></textarea></label>
+      <fieldset><legend>Mein Kalender</legend><div id="eigene" class="reihe"></div></fieldset>
+      <fieldset><legend>Auch eintragen in</legend><div id="kopien"></div></fieldset>
+      <label class="wahl" id="ohneNotizenZeile"><input type="checkbox" id="ohneNotizen"> Ohne Notizen teilen</label>
+      <button class="haupt">Termin anlegen</button>
+    </form>
+  </section>
+
+  <section id="liste" hidden>
+    <h2>Verknüpfte Termine</h2>
+    <button id="abgleich">Jetzt abgleichen</button>
+    <details id="papierkorb" hidden><summary></summary><div></div></details>
+    <div id="links"></div>
+  </section>
+
+  <section id="doppelte" hidden>
+    <h2>Doppelte Termine verknüpfen</h2>
+    <p class="leise">Beim Verknüpfen ändert sich an deinen Terminen nichts, außer du wählst bei verschiedenen Zeiten eine aus. Gesucht wird in den nächsten 12 Monaten.</p>
+    <button id="suchen">Doppelte suchen</button>
+    <div id="gruppen"></div>
+    <div id="leiste" hidden><button class="haupt" id="verknuepfen"></button></div>
+  </section>
+
+  <section id="kuerzel" hidden>
+    <h2>Kürzel ändern</h2>
+    <p class="leise">Schreib ein Kürzel mit # in den Namen oder die Notizen eines Termins, zum Beispiel #wg. Dann kommt er auch in diesen Kalender.</p>
+    <form id="kuerzelForm"><div id="kuerzelListe"></div><button class="haupt">Kürzel speichern</button></form>
+    <p class="leise">#ohnenotizen bleibt fest: Damit werden die Notizen nicht geteilt.</p>
+  </section>
+
+  <section id="personen" hidden>
+    <h2>Wer sieht was</h2>
+    <div class="reihe">
+      <label class="wahl"><input type="radio" name="sicht" value="kalender" checked> Nach Kalender</label>
+      <label class="wahl"><input type="radio" name="sicht" value="person"> Nach Person</label>
+    </div>
+    <div id="personenListe"></div>
+  </section>
+
+  <section id="mehr" hidden>
+    <button data-tab="doppelte">Doppelte Termine</button>
+    <button data-tab="personen">Wer sieht was</button>
+    <button data-tab="kuerzel">Kürzel ändern</button>
+    <button id="sperren">App sperren</button>
+    <button id="trennen" class="gefahr">Verbindung auf diesem Gerät löschen</button>
+  </section>
+
+  <nav role="tablist" aria-label="Bereiche">
+    <button role="tab" data-tab="kalender" aria-selected="true">Termine</button>
+    <button role="tab" data-tab="neu" aria-selected="false">Neu</button>
+    <button role="tab" data-tab="liste" aria-selected="false">Verknüpft</button>
+    <button role="tab" data-tab="mehr" aria-selected="false">Mehr</button>
+  </nav>
+</main>
+
+<dialog id="fenster" aria-labelledby="fensterTitel"></dialog>
+<script src="tresor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
