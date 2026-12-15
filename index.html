@@ -8,8 +8,8 @@
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Termine">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a21">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181b21">
 <title>Meine Termine</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -37,83 +37,96 @@
   <p id="startMeldung" role="status"></p>
 </section>
 
-<main id="app" hidden>
-  <p id="meldung" role="status" class="leise"></p>
-  <div id="fragen"></div>
-  <section id="hinweise" class="hinweis" hidden></section>
+<div id="app" hidden>
+  <header id="leisteOben">
+    <button class="rund" id="menue" aria-label="Kalender und Einstellungen" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg></button>
+    <button id="heute">Heute</button>
+    <button class="rund pfeil" id="zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="rund pfeil" id="vor" aria-label="Weiter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <h1 id="titel"></h1>
+    <div class="schalter breit" role="group" aria-label="Welche Kalender"><button data-filter="meine">Meine</button><button data-filter="alle">Alle</button></div>
+    <div class="schalter" id="ansichten" role="group" aria-label="Ansicht"><button data-ansicht="tag">Tag</button><button data-ansicht="dreitage" class="drei">3 Tage</button><button data-ansicht="woche">Woche</button><button data-ansicht="monat">Monat</button><button data-ansicht="liste">Liste</button></div>
+    <button class="rund" id="eingangKnopf" aria-label="Eingang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/></svg><span id="zahl" hidden></span></button>
+    <div id="arbeit" aria-hidden="true"></div>
+  </header>
+  <div id="mitte">
+    <aside id="seite" aria-label="Kalender und Einstellungen" hidden>
+      <button class="haupt" id="plusSeite">Neuer Termin</button>
+      <div id="mini"></div>
+      <div id="kalenderListe"></div>
+      <h2>Gruppen</h2>
+      <div id="gruppenListe"></div>
+      <button type="button" class="zeile" id="neueGruppe">Neue Gruppe</button>
+      <h2>Stunden in Tag und Woche</h2>
+      <div class="schalter" role="group" aria-label="Stunden"><button data-stunden="tag">6–24 Uhr</button><button data-stunden="alle">Alle 24</button></div>
+      <h2>Verwalten</h2>
+      <button type="button" class="zeile" data-bereich="einstellungen">Neue Termine von anderen</button>
+      <button type="button" class="zeile" data-bereich="liste">Verknüpfte Termine</button>
+      <button type="button" class="zeile" data-bereich="doppelte">Doppelte Termine</button>
+      <button type="button" class="zeile" data-bereich="personen">Wer sieht was</button>
+      <button type="button" class="zeile" data-bereich="kuerzel">Kürzel ändern</button>
+      <button type="button" class="zeile" id="neuLaden">Aktualisieren</button>
+      <button type="button" class="zeile" id="sperren">App sperren</button>
+      <button type="button" class="zeile gefahr" id="trennen">Verbindung auf diesem Gerät löschen</button>
+    </aside>
+    <div id="schleier" hidden></div>
+    <main id="buehne" tabindex="-1"></main>
+  </div>
+  <div id="leisteUnten">
+    <button id="heuteUnten">Heute</button>
+    <div class="schalter" role="group" aria-label="Welche Kalender"><button data-filter="meine">Meine</button><button data-filter="alle">Alle</button></div>
+    <button class="haupt" id="plusUnten" aria-label="Neuer Termin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <button id="plus" aria-label="Neuer Termin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <p class="meldung" id="meldung" role="status"></p>
+</div>
 
-  <section id="kalender">
-    <div class="reihe">
-      <button data-filter="meine" aria-pressed="true">Meine</button>
-      <button data-filter="alle" aria-pressed="false">Alle</button>
-      <button id="neuLaden">Aktualisieren</button>
-    </div>
-    <div id="termine"></div>
-    <button id="weitere" class="voll" hidden>Weitere 4 Wochen</button>
+<dialog id="fenster" aria-labelledby="fensterTitel"></dialog>
+
+<dialog id="verwaltung" aria-labelledby="verwaltungTitel">
+  <div class="fkopf"><button type="button" class="rund" id="verwaltungZu" aria-label="Schließen">✕</button><h2 id="verwaltungTitel"></h2></div>
+  <div class="finhalt">
+  <p class="meldung" role="status"></p>
+  <section id="eingang" hidden>
+    <div id="fragen"></div>
+    <section id="hinweise" class="hinweis" hidden></section>
+    <div id="eingangListe"></div>
   </section>
-
-  <section id="neu" hidden>
-    <form id="form">
-      <label><span>Name</span><input type="text" id="name" required></label>
-      <div id="neuZeit"></div>
-      <label><span>Ort (freiwillig)</span><input type="text" id="ort"></label>
-      <label><span>Notizen (freiwillig)</span><textarea id="notizen" rows="3"></textarea></label>
-      <fieldset><legend>Mein Kalender</legend><div id="eigene" class="reihe"></div></fieldset>
-      <fieldset><legend>Auch eintragen in</legend><div id="kopien"></div></fieldset>
-      <label class="wahl" id="ohneNotizenZeile"><input type="checkbox" id="ohneNotizen"> Ohne Notizen teilen</label>
-      <button class="haupt">Termin anlegen</button>
-    </form>
+  <section id="einstellungen" hidden>
+    <p class="leise">Was soll passieren, wenn jemand anderes einen neuen Termin in einen geteilten Kalender einträgt? Von allein verknüpft wird nie etwas. Im Eingang wählst du, ob und wohin.</p>
+    <div id="eingangWahl"></div>
   </section>
-
+  <section id="gruppe" hidden></section>
   <section id="liste" hidden>
-    <h2>Verknüpfte Termine</h2>
     <button id="abgleich">Jetzt abgleichen</button>
     <details id="papierkorb" hidden><summary></summary><div></div></details>
     <div id="links"></div>
   </section>
-
   <section id="doppelte" hidden>
-    <h2>Doppelte Termine verknüpfen</h2>
     <p class="leise">Beim Verknüpfen ändert sich an deinen Terminen nichts, außer du wählst bei verschiedenen Zeiten eine aus. Gesucht wird in den nächsten 12 Monaten.</p>
-    <button id="suchen">Doppelte suchen</button>
+    <button type="button" id="suchen" class="haupt">Doppelte suchen</button>
     <div id="gruppen"></div>
     <div id="leiste" hidden><button class="haupt" id="verknuepfen"></button></div>
   </section>
-
-  <section id="kuerzel" hidden>
-    <h2>Kürzel ändern</h2>
-    <p class="leise">Schreib ein Kürzel mit # in den Namen oder die Notizen eines Termins, zum Beispiel #wg. Dann kommt er auch in diesen Kalender.</p>
-    <form id="kuerzelForm"><div id="kuerzelListe"></div><button class="haupt">Kürzel speichern</button></form>
-    <p class="leise">#ohnenotizen bleibt fest: Damit werden die Notizen nicht geteilt.</p>
-  </section>
-
   <section id="personen" hidden>
-    <h2>Wer sieht was</h2>
     <div class="reihe">
       <label class="wahl"><input type="radio" name="sicht" value="kalender" checked> Nach Kalender</label>
       <label class="wahl"><input type="radio" name="sicht" value="person"> Nach Person</label>
     </div>
     <div id="personenListe"></div>
   </section>
-
-  <section id="mehr" hidden>
-    <button data-tab="doppelte">Doppelte Termine</button>
-    <button data-tab="personen">Wer sieht was</button>
-    <button data-tab="kuerzel">Kürzel ändern</button>
-    <button id="sperren">App sperren</button>
-    <button id="trennen" class="gefahr">Verbindung auf diesem Gerät löschen</button>
+  <section id="kuerzel" hidden>
+    <p class="leise">Schreib ein Kürzel mit # in den Namen oder die Notizen eines Termins, zum Beispiel #wg. Dann kommt er auch in diesen Kalender.</p>
+    <form id="kuerzelForm"><div id="kuerzelListe"></div><button class="haupt">Kürzel speichern</button></form>
+    <p class="leise">#ohnenotizen bleibt fest: Damit werden die Notizen nicht geteilt.</p>
   </section>
-
-  <nav role="tablist" aria-label="Bereiche">
-    <button role="tab" data-tab="kalender" aria-selected="true">Termine</button>
-    <button role="tab" data-tab="neu" aria-selected="false">Neu</button>
-    <button role="tab" data-tab="liste" aria-selected="false">Verknüpft</button>
-    <button role="tab" data-tab="mehr" aria-selected="false">Mehr</button>
-  </nav>
-</main>
-
-<dialog id="fenster" aria-labelledby="fensterTitel"></dialog>
+  </div>
+</dialog>
 <script src="tresor.js"></script>
+<script src="zeit.js"></script>
+<script src="ansicht.js"></script>
+<script src="termin.js"></script>
+<script src="verwalten.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
