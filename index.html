@@ -23,12 +23,10 @@
     <p class="leise">Einmal verbinden. Alles wird verschlüsselt und nur auf diesem Gerät gespeichert.</p>
     <label><span>Link zum Skript (endet auf /exec)</span><input type="url" id="eLink" required autocomplete="off"></label>
     <label><span>Schlüssel</span><input type="password" id="eSchluessel" required autocomplete="off"></label>
-    <input type="text" name="username" value="Meine Termine" autocomplete="username" hidden>
-    <label><span>Neues Passwort für die App (mindestens 8 Zeichen)</span><input type="password" id="ePasswort" required minlength="8" autocomplete="new-password"></label>
-    <label><span>Passwort wiederholen</span><input type="password" id="ePasswort2" required autocomplete="new-password"></label>
     <button class="haupt">Verbinden</button>
   </form>
   <form id="entsperren" hidden>
+    <p class="leise">Gib dein Passwort noch ein letztes Mal ein. Danach öffnet sich die App auf diesem Gerät immer ohne Passwort.</p>
     <input type="text" name="username" value="Meine Termine" autocomplete="username" hidden>
     <label><span>Passwort</span><input type="password" id="passwort" required autocomplete="current-password"></label>
     <button class="haupt">Öffnen</button>
@@ -66,7 +64,6 @@
       <button type="button" class="zeile" data-bereich="personen">Wer sieht was</button>
       <button type="button" class="zeile" data-bereich="kuerzel">Kürzel ändern</button>
       <button type="button" class="zeile" id="neuLaden">Aktualisieren</button>
-      <button type="button" class="zeile" id="sperren">App sperren</button>
       <button type="button" class="zeile gefahr" id="trennen">Verbindung auf diesem Gerät löschen</button>
     </aside>
     <div id="schleier" hidden></div>

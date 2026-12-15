@@ -1,10 +1,10 @@
-// Verbindung zum Skript, Seitenleiste, Eingang, Öffnen und Sperren
+// Verbindung zum Skript, Seitenleiste, Eingang, Öffnen und Trennen
 let stand = null;
-let zugang = null; // { link, k }: nur im Speicher, solange die App offen und entsperrt ist
+let zugang = null; // { link, k }: nur im Speicher, solange die App offen ist
 
 async function frage(funktion, args, mit) {
   const z = mit || zugang;
-  if (!z) throw new Error('Die App ist gesperrt.');
+  if (!z) throw new Error('Die App ist nicht verbunden.');
   let r;
   try {
     // text/plain und ohne Anmeldedaten: so nimmt Google die Anfrage direkt an
@@ -29,7 +29,7 @@ async function ruf(funktion, args, danach, text) {
   try { r = await frage(funktion, args); }
   catch (f) { frei(); if (fuer === zugang) melde('Das hat nicht geklappt: ' + f.message, true); return; }
   frei();
-  if (fuer !== zugang) return; // inzwischen gesperrt
+  if (fuer !== zugang) return; // inzwischen getrennt
   melde('');
   danach(r);
 }
@@ -84,28 +84,38 @@ async function merke(funktion, args, zurueck) {
   try { await frage(funktion, args); }
   catch (f) { if (z === zugang) { zurueck(); zeigeKalender(); zeichne(); melde('Nicht gespeichert: ' + f.message, true); } }
 }
+let waehlt = false; // links gerade die Auswahl ändern
+/** Links stehen nur die Kalender der aktuellen Ansicht. Beim Ändern stehen alle da, mit Häkchen. */
 function zeigeKalender() {
-  const raus = [];
-  [['mein', 'Meine Kalender'], ['geteilt', 'Geteilte Kalender'], ['lesen', 'Weitere (nur ansehen)']].forEach(([art, text]) => {
-    const liste = ein.kalender.filter(k => k.art === art);
-    if (!liste.length) return;
-    const setze = (wen, an) => {
+  const raus = [], filter = wahl.filter, kopf = el('div', '', 'auswahlkopf'), knopf = el('button', waehlt ? 'Fertig' : 'Auswählen', 'klein');
+  knopf.type = 'button'; knopf.onclick = () => { waehlt = !waehlt; zeigeKalender(); $('kalenderListe').querySelector('.auswahlkopf button').focus(); };
+  kopf.append(el('strong', 'Ansicht „' + (filter === 'alle' ? 'Alle' : 'Meine') + '“'), knopf); raus.push(kopf);
+  if (waehlt) raus.push(el('p', 'Hake an, was du hier sehen willst.', 'leise'));
+  const setze = (wen, an) => {
+    if (filter === 'alle') {
       const vorher = wen.map(k => k.an); wen.forEach(k => { k.an = an; });
-      zeigeKalender(); zeichne(); lade();
       merke('sichtbarSetzen', [Object.fromEntries(wen.map(k => [k.id, an]))], () => wen.forEach((k, i) => { k.an = vorher[i]; }));
-    };
-    const kopf = el('label', '', 'kalgruppe'), alle = el('input'), da = liste.filter(k => k.an).length;
-    alle.type = 'checkbox'; alle.checked = da === liste.length; alle.indeterminate = da > 0 && da < liste.length; alle.setAttribute('aria-label', text + ' alle zeigen');
-    alle.onchange = () => setze(liste, alle.checked);
-    kopf.append(el('h2', text), alle); raus.push(kopf);
+    } else { wahl.meine = Object.assign({}, wahl.meine, Object.fromEntries(wen.map(k => [kurzform(k.id), an]))); merkeWahl(); }
+    zeigeKalender(); zeichne(); lade();
+  };
+  [['mein', 'Meine Kalender'], ['geteilt', 'Geteilte Kalender'], ['lesen', 'Weitere (nur ansehen)']].forEach(([art, text]) => {
+    const liste = ein.kalender.filter(k => k.art === art && (waehlt || sichtbar(k)));
+    if (!liste.length) return;
+    if (waehlt) {
+      const z = el('label', '', 'kalgruppe'), alle = el('input'), da = liste.filter(sichtbar).length;
+      alle.type = 'checkbox'; alle.checked = da === liste.length; alle.indeterminate = da > 0 && da < liste.length; alle.setAttribute('aria-label', text + ' alle zeigen');
+      alle.onchange = () => setze(liste, alle.checked);
+      z.append(el('h2', text), alle); raus.push(z);
+    } else raus.push(el('h2', text));
     liste.forEach(k => {
-      const z = el('div', '', 'kal'), l = el('label'), c = el('input');
-      c.type = 'checkbox'; c.checked = k.an; c.style.accentColor = k.farbe; c.onchange = () => setze([k], c.checked);
-      l.append(c, el('span', k.name + (k.gesperrt ? ' (gesperrt)' : '')));
-      z.append(l, farbFeld(k.farbe, k.name, f => { const alt = k.farbe; k.farbe = f; zeigeKalender(); zeichne(); merke('farbeSetzen', [k.id, f], () => { k.farbe = alt; }); }));
-      raus.push(z);
+      const z = el('div', '', 'kal'), l = el(waehlt ? 'label' : 'div', '', 'kalname');
+      if (waehlt) { const c = el('input'); c.type = 'checkbox'; c.checked = sichtbar(k); c.style.accentColor = k.farbe; c.onchange = () => setze([k], c.checked); l.append(c); }
+      l.append(el('span', k.name + (k.gesperrt ? ' (gesperrt)' : '')));
+      const f = farbFeld(k.farbe, k.name, f => { const alt = k.farbe; k.farbe = f; zeigeKalender(); zeichne(); merke('farbeSetzen', [k.id, f], () => { k.farbe = alt; }); });
+      z.append(...(waehlt ? [l, f] : [f, l])); raus.push(z);
     });
   });
+  if (!waehlt && !ein.kalender.some(sichtbar)) raus.push(el('p', 'Hier ist noch kein Kalender ausgewählt.', 'leise'));
   $('kalenderListe').replaceChildren(...raus);
   $('gruppenListe').replaceChildren(...(ein.gruppen.length ? ein.gruppen.map(g => {
     const b = el('button', '', 'zeile'); b.type = 'button'; b.append(punkt(g.farbe), g.name); b.onclick = () => zeigeGruppe(g); return b;
@@ -213,16 +223,16 @@ async function aktualisieren() {
 }
 $('neuLaden').onclick = () => { if (!breit()) zeigeSeite(false); aktualisieren(); };
 
-/* ---------- Öffnen und Sperren ---------- */
+/* ---------- Öffnen und Trennen ---------- */
 
 let wegSeit = 0;
 function zeigeStart(text) {
   $('app').hidden = true; $('start').hidden = false;
-  $('einrichten').hidden = Tresor.da(); $('entsperren').hidden = !Tresor.da();
+  $('einrichten').hidden = Tresor.altDa(); $('entsperren').hidden = !Tresor.altDa();
   $('startMeldung').textContent = text || '';
 }
-function sperren(text) {
-  zugang = null; ein = stand = personen = null; gruppen = []; eingang = { termine: [], fehler: [] }; stufe++; lager.clear(); anker = heute();
+function leeren(text) {
+  waehlt = false; zugang = null; ein = stand = personen = null; gruppen = []; eingang = { termine: [], fehler: [] }; stufe++; lager.clear(); anker = heute();
   schliesse(true);
   if ($('verwaltung').open) $('verwaltung').close();
   ['buehne', 'links', 'fragen', 'hinweise', 'gruppen', 'personenListe', 'kalenderListe', 'gruppenListe', 'eingangListe', 'eingangWahl', 'gruppe', 'kuerzelListe'].forEach(id => $(id).replaceChildren());
@@ -232,7 +242,7 @@ function sperren(text) {
 }
 async function oeffnen(z) {
   zugang = z;
-  ['passwort', 'ePasswort', 'ePasswort2', 'eSchluessel', 'eLink'].forEach(id => { $(id).value = ''; });
+  ['passwort', 'eSchluessel', 'eLink'].forEach(id => { $(id).value = ''; });
   $('start').hidden = true; $('app').hidden = false;
   zeigeSeite(breit());
   melde('Wird geladen …', true);
@@ -258,25 +268,28 @@ $('einrichten').onsubmit = e => {
   mitStart(e.target.querySelector('button'), 'Verbindung wird geprüft …', async () => {
     const z = { link: $('eLink').value.trim(), k: $('eSchluessel').value.replace(/\s+/g, '') };
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(z.link)) throw new Error('Der Link muss mit https://script.google.com/macros/s/ anfangen und auf /exec enden.');
-    if ($('ePasswort').value !== $('ePasswort2').value) throw new Error('Die beiden Passwörter sind nicht gleich.');
     await frage('seiteLaden', [], z);
-    await Tresor.speichern(z, $('ePasswort').value);
+    await Tresor.speichern(z);
     oeffnen(z);
   });
 };
 $('entsperren').onsubmit = e => {
   e.preventDefault();
-  mitStart(e.target.querySelector('button'), 'Wird geöffnet …', async () => oeffnen(await Tresor.oeffnen($('passwort').value)));
+  mitStart(e.target.querySelector('button'), 'Wird geöffnet …', async () => { const z = await Tresor.altOeffnen($('passwort').value); await Tresor.speichern(z); oeffnen(z); });
 };
-const vergiss = () => { if (confirm('Die Verbindung auf diesem Gerät löschen? Deine Termine und Verknüpfungen bleiben. Zum Verbinden brauchst du wieder den Link und einen Schlüssel.')) { Tresor.loeschen(); sperren(); } };
+const vergiss = async () => { if (confirm('Die Verbindung auf diesem Gerät löschen? Deine Termine und Verknüpfungen bleiben. Zum Verbinden brauchst du wieder den Link und einen Schlüssel.')) { try { await Tresor.loeschen(); } catch (f) { melde('Das hat nicht geklappt: ' + f.message, true); return; } delete wahl.meine; merkeWahl(); leeren(); } };
 $('vergessen').onclick = $('trennen').onclick = vergiss;
-$('sperren').onclick = () => sperren();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { wegSeit = Date.now(); return; }
-  if (!zugang || !wegSeit) return;
+  if (zugang && !ein && !laeuft) { oeffnen(zugang); return; } // beim Start offline gewesen
+  if (!zugang || !wegSeit || !ein || $('fenster').open || $('verwaltung').open) return;
   const weg = Date.now() - wegSeit;
-  if (weg > 10 * 6e4) sperren('Nach 10 Minuten automatisch gesperrt.');
-  else if (weg > 6e4 && ein && !$('fenster').open && !$('verwaltung').open) aktualisieren();
+  if (weg > 10 * 6e4) zeigeAnsicht(wahl.ansicht, heute()); // nach längerer Pause wieder bei heute anfangen
+  if (weg > 6e4) aktualisieren();
 });
-zeigeStart();
+(async () => {
+  let z = null, text = '';
+  try { z = await Tresor.laden(); } catch (f) { text = 'Die gespeicherte Verbindung konnte nicht gelesen werden. Bitte öffne die App neu oder verbinde sie noch einmal.'; }
+  if (z) oeffnen(z); else zeigeStart(text);
+})();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

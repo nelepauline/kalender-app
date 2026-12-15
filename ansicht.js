@@ -4,6 +4,10 @@ const schmal = () => innerWidth < 700;
 const MERKEN = 'termine-app:ansicht'; // nur Anzeige-Einstellungen, keine Termine
 const wahl = Object.assign({ ansicht: 'woche', stunden: 'tag', filter: 'alle' }, JSON.parse(localStorage.getItem(MERKEN) || '{}'));
 const merkeWahl = () => localStorage.setItem(MERKEN, JSON.stringify(wahl));
+/** „Meine“ und „Alle“ haben je eine eigene Auswahl: „Alle“ liegt beim Skript (k.an), „Meine“ nur auf diesem Gerät, ohne lesbare Kalender-Adressen. */
+const kurzform = id => { let h = 2166136261; for (const z of id) h = Math.imul(h ^ z.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
+const gewaehltIn = (k, filter) => { if (filter === 'alle') return k.an; const m = (wahl.meine || {})[kurzform(k.id)]; return m === undefined ? k.art === 'mein' : m; };
+const sichtbar = k => gewaehltIn(k, wahl.filter);
 let ein = null;      // { kalender, gruppen } vom Skript
 let anker = heute(); // Tag, um den sich die Ansicht dreht
 let alleGanztags = false;
@@ -17,7 +21,7 @@ const monateVon = (ab, bis) => { const r = []; for (let m = ab.slice(0, 7) + '-0
 async function ladeMonat(monat) {
   const fach = lager.get(monat) || { termine: [], ids: new Set(), alt: false, holt: new Set() };
   lager.set(monat, fach);
-  const ids = ein.kalender.filter(k => k.an && !fach.holt.has(k.id) && (fach.alt || !fach.ids.has(k.id))).map(k => k.id);
+  const ids = ein.kalender.filter(k => sichtbar(k) && !fach.holt.has(k.id) && (fach.alt || !fach.ids.has(k.id))).map(k => k.id);
   if (!ids.length) return;
   const meine = stufe, fuer = zugang;
   ids.forEach(i => fach.holt.add(i));
@@ -27,7 +31,7 @@ async function ladeMonat(monat) {
     if (meine !== stufe || fuer !== zugang) return;
     fach.termine = fach.termine.filter(t => !ids.includes(t.kal)).concat(r.termine);
     ids.forEach(i => fach.ids.add(i));
-    if (ein.kalender.every(k => !k.an || ids.includes(k.id))) fach.alt = false;
+    if (fach.alt && ein.kalender.every(k => !sichtbar(k) || ids.includes(k.id))) { fach.alt = false; fach.ids = new Set(ids); } // andere Kalender neu holen, sobald sie gezeigt werden
     if (r.fehler.length) melde('Nicht gelesen werden konnte: ' + r.fehler.map(i => kalenderMit(i).name).join(', '));
     zeichne();
   } catch (f) { if (meine === stufe && fuer === zugang) melde('Das hat nicht geklappt: ' + f.message, true); }
@@ -62,7 +66,7 @@ function gruppeFuer(name, fest) {
 /** Sichtbare Termine, verknüpfte nur einmal. */
 function sammle(ab, bis) {
   const da = new Set(), fest = {}, je = new Map(), an = {};
-  ein.kalender.forEach(k => { an[k.id] = k.an && (wahl.filter === 'alle' || k.art === 'mein'); });
+  ein.kalender.forEach(k => { an[k.id] = sichtbar(k); });
   monateVon(ab, bis).forEach(m => (lager.get(m) || { termine: [] }).termine.forEach(t => {
     const nr = t.kal + '|' + t.ev;
     if (da.has(nr)) return;
@@ -301,7 +305,7 @@ $('zurueck').onclick = () => blaettere(-1);
 $('vor').onclick = () => blaettere(1);
 $('heute').onclick = $('heuteUnten').onclick = () => zeigeAnsicht(wahl.ansicht, heute());
 document.querySelectorAll('[data-ansicht]').forEach(b => b.onclick = () => zeigeAnsicht(b.dataset.ansicht));
-document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { wahl.filter = b.dataset.filter; merkeWahl(); zeichne(); });
+document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { if (!ein) return; wahl.filter = b.dataset.filter; merkeWahl(); zeigeKalender(); zeichne(); lade(); });
 document.querySelectorAll('[data-stunden]').forEach(b => b.onclick = () => { wahl.stunden = b.dataset.stunden; merkeWahl(); zeichne(); });
 
 // Wischen nach links oder rechts blättert
