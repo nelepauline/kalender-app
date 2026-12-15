@@ -78,12 +78,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('schlei
 let warBreit = breit();
 addEventListener('resize', () => { if (breit() !== warBreit) { warBreit = breit(); zeigeSeite(warBreit); } });
 
-/** Farbfeld: zeigt die Farbe, Antippen öffnet die Farbauswahl. */
-function farbFeld(farbe, name, tun) {
-  const f = el('input'); f.type = 'color'; f.value = farbe; f.className = 'farbe'; f.setAttribute('aria-label', 'Farbe von ' + name);
-  f.onchange = () => tun(f.value);
-  return f;
-}
 /** Einstellung sofort zeigen und im Hintergrund speichern; klappt es nicht, wieder zurück. */
 async function merke(funktion, args, zurueck) {
   const z = zugang;
@@ -115,9 +109,9 @@ function zeigeKalender() {
     } else raus.push(el('h2', text));
     liste.forEach(k => {
       const z = el('div', '', 'kal'), l = el(waehlt ? 'label' : 'div', '', 'kalname');
-      if (waehlt) { const c = el('input'); c.type = 'checkbox'; c.checked = sichtbar(k); c.style.accentColor = k.farbe; c.onchange = () => setze([k], c.checked); l.append(c); }
+      if (waehlt) { const c = el('input'); c.type = 'checkbox'; c.checked = sichtbar(k); c.style.accentColor = ton(k.farbe); c.onchange = () => setze([k], c.checked); l.append(c); }
       l.append(el('span', k.name + (k.gesperrt ? ' (gesperrt)' : '')));
-      const f = farbFeld(k.farbe, k.name, f => { const alt = k.farbe; k.farbe = f; zeigeKalender(); zeichne(); merke('farbeSetzen', [k.id, f], () => { k.farbe = alt; }); });
+      const f = farbFeld(k.farbe, 'Farbe von ' + k.name, f => { const alt = k.farbe; k.farbe = f; zeigeKalender(); zeichne(); merke('farbeSetzen', [k.id, f], () => { k.farbe = alt; }); });
       z.append(...(waehlt ? [l, f] : [f, l])); raus.push(z);
     });
   });
@@ -132,13 +126,13 @@ function zeigeKalender() {
 
 function zeigeGruppe(g) {
   const neu = !g, form = el('form'), name = el('input'), worte = el('input'), feld = (text, ...i) => { const l = el('label'); l.append(el('span', text), ...i); return l; };
-  g = g || { name: '', farbe: '#e8710a', worte: [], kalender: [] };
+  g = g || { name: '', farbe: PALETTE[14][1], worte: [], kalender: [] };
   let farbe = g.farbe;
   name.type = worte.type = 'text'; name.required = true; name.value = g.name; worte.value = g.worte.join(', '); worte.placeholder = 'zum Beispiel Probe, Aufführung';
   const haken = ein.kalender.filter(k => k.art === 'geteilt').map(k => { const l = el('label', '', 'wahl'), c = el('input'); c.type = 'checkbox'; c.checked = g.kalender.includes(k.id); l.append(c, punkt(k.farbe), k.name); return { k, c, l }; });
   const wo = el('fieldset'); wo.append(el('legend', 'Neue Termine dieser Gruppe auch eintragen in (Vorschlag)'), ...haken.map(h => h.l));
   const s = el('button', 'Gruppe speichern', 'haupt');
-  form.append(feld('Name', name), feld('Farbe', farbFeld(farbe, 'der Gruppe', f => { farbe = f; })), feld('Stichwörter, mit Komma getrennt (freiwillig)', worte),
+  form.append(feld('Name', name), feld('Farbe', farbFeld(farbe, 'Farbe der Gruppe', f => { farbe = f; })), feld('Stichwörter, mit Komma getrennt (freiwillig)', worte),
     el('p', 'Termine mit einem dieser Wörter im Namen gehören automatisch dazu. Im Termin kannst du die Gruppe auch selbst wählen.', 'leise'), wo, s);
   form.onsubmit = e => {
     e.preventDefault();
@@ -240,6 +234,7 @@ function zeigeStart(text) {
 function leeren(text) {
   waehlt = false; zugang = null; ein = stand = personen = null; gruppen = []; eingang = { termine: [], fehler: [] }; stufe++; lager.clear(); anker = heute();
   schliesse(true);
+  if ($('farbwahl').open) $('farbwahl').close();
   if ($('verwaltung').open) $('verwaltung').close();
   ['buehne', 'links', 'fragen', 'hinweise', 'gruppen', 'personenListe', 'kalenderListe', 'gruppenListe', 'eingangListe', 'eingangWahl', 'gruppe', 'kuerzelListe'].forEach(id => $(id).replaceChildren());
   $('papierkorb').querySelector('div').replaceChildren();

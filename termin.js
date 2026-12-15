@@ -36,7 +36,7 @@ function schliesse(sofort) {
 $('fenster').oncancel = e => { e.preventDefault(); schliesse(); };
 $('fenster').onclick = e => { if (e.target === $('fenster')) schliesse(); }; // Tippen neben das Fenster
 
-function punkt(farbe) { const i = el('i', '', 'punkt'); i.style.background = farbe; return i; }
+function punkt(farbe) { const i = el('i', '', 'punkt'); i.style.background = ton(farbe); return i; }
 
 /** Zeigt, in welchem Kalender der angetippte Termin steht und mit welchen er verknüpft ist. */
 function stehtIn(hier, teile) {

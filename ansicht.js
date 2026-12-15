@@ -83,7 +83,7 @@ function sammle(ab, bis) {
   }).sort((a, b) => (a.tag + (a.balken ? '' : a.von)).localeCompare(b.tag + (b.balken ? '' : b.von)) || b.bisTag.localeCompare(a.bisTag) || a.name.localeCompare(b.name));
 }
 /** Fläche in der Farbe der Gruppe (sonst des Kalenders), Streifen immer in der Farbe des Kalenders. */
-function faerbe(b, t) { b.style.setProperty('--f', t.farbe); b.style.setProperty('--k', t.k.farbe); }
+function faerbe(b, t) { b.style.setProperty('--f', ton(t.farbe)); b.style.setProperty('--k', ton(t.k.farbe)); b.classList.toggle('pastell', !!pastell(t.farbe)); }
 /** Ein Termin als Knopf. art: 'feld' (Stundenraster) oder 'balken' (ganztägig und Monat). */
 function chip(t, art, zeit, eng) {
   const b = el('button', '', 'chip ' + art);
@@ -94,7 +94,7 @@ function chip(t, art, zeit, eng) {
     if (eng) b.classList.add('eng');
     b.append(el('span', zeit + (t.ort ? ' · ' + t.ort : ''), 'uhr'));
     const mehr = (t.kals || []).filter(k => k !== t.kal);
-    if (mehr.length && !(schmal() && eng)) { const p = el('span', '', 'punkte'); mehr.forEach(k => { const i = el('i'); i.style.background = kalenderMit(k).farbe; p.append(i); }); b.append(p); }
+    if (mehr.length && !(schmal() && eng)) { const p = el('span', '', 'punkte'); mehr.forEach(k => { const i = el('i'); i.style.background = ton(kalenderMit(k).farbe); p.append(i); }); b.append(p); }
   }
   const ende = t.bis === '24:00' ? '00:00' : t.bis;
   const wann = schreibTag(t.tag, { weekday: 'long', day: 'numeric', month: 'long' }) + (t.ganz ? ', ganztägig' : ', ' + t.von + ' bis ' + ende);
@@ -252,11 +252,11 @@ function zeichneListe() {
     const wort = t === h ? 'Heute, ' : t === plusTage(h, 1) ? 'Morgen, ' : '';
     raus.push(el('h3', wort + schreibTag(t, { weekday: 'long', day: 'numeric', month: 'long' }), 'tagkopf' + (t === h ? ' heute' : '')));
     da.forEach(x => {
-      const b = el('button', '', 'termin'), z = el('div', '', 'zeit'), text = el('div');
+      const b = el('button', '', 'termin'), z = el('div', '', 'zeit'), text = el('div', '', 'text');
       b.type = 'button'; faerbe(b, x);
-      z.append(el('div', x.ganz ? 'ganz-' : x.von), el('div', x.ganz ? 'tägig' : x.bis === '24:00' ? '00:00' : x.bis));
+      z.textContent = x.ganz ? 'ganztägig' : x.von + '–' + (x.bis === '24:00' ? '00:00' : x.bis);
       const wo = [x.k.name].concat((x.kals || []).filter(k => k !== x.kal).map(k => kalenderMit(k).name)).join(', ');
-      text.append(el('div', x.name, 'titel'), el('div', (x.g ? x.g.name + ' · ' : '') + wo + (x.wem ? ' · von ' + x.wem : '') + (x.ort ? ' · ' + x.ort : ''), 'leise'));
+      text.append(el('div', x.name, 'titel'), el('div', wo + (x.g ? ' · ' + x.g.name : '') + (x.wem ? ' · von ' + x.wem : '') + (x.ort ? ' · ' + x.ort : ''), 'leise'));
       b.append(z, text); b.onclick = () => oeffneTermin(x); raus.push(b);
     });
   }
