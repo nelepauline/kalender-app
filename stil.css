@@ -62,7 +62,7 @@ button.farbe { flex:none; display:grid; place-items:center; width:28px; height:2
 .kw { align-self:center; text-align:center; color:var(--leise); font-size:12px; } .tagname { border:0; background:none; padding:2px 0 6px; line-height:1.2; display:flex; flex-direction:column; align-items:center; gap:3px; } .tagname span { font-size:13px; font-weight:400; color:var(--leise); } .tagname b, .mtag { border-radius:8px; text-align:center; } .tagname b { font-size:18px; font-weight:600; width:34px; line-height:34px; } .tagname.heute b, .mtag.heute { background:var(--akzent); color:var(--auf); }
 .links { display:grid; place-items:end center; } .links .rund { min-height:30px; height:30px; } .ganz { display:grid; grid-template-columns:repeat(var(--tage),minmax(0,1fr)); grid-auto-rows:23px; min-height:8px; } .gzelle { cursor:pointer; }
 .uhren { position:relative; } .uhren span { position:absolute; right:8px; transform:translateY(-50%); font-size:11px; color:var(--leise); font-variant-numeric:tabular-nums; }
-.spalte { position:relative; cursor:pointer; background-image:linear-gradient(var(--linie) 1px,transparent 1px),linear-gradient(var(--fein) 1px,transparent 1px); background-size:100% calc(var(--h) * 2),100% var(--h); } .jetzt { position:absolute; left:0; right:0; height:2px; border-radius:1px; background:var(--akzent); z-index:2; pointer-events:none; }
+.spalte { position:relative; cursor:pointer; } .jetzt { position:absolute; left:0; right:0; height:2px; border-radius:1px; background:var(--akzent); z-index:2; pointer-events:none; }
 
 /* Monat */
 .monatsansicht { display:flex; flex-direction:column; min-height:100%; padding-left:8px; } .mkopf { position:sticky; top:0; z-index:3; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); background:var(--karte); text-align:center; font-size:13px; color:var(--leise); padding:2px 0 8px; }
@@ -92,6 +92,13 @@ label.an { justify-content:space-between; } label.an > span:not(.punkt) { flex:1
 #einstellungsRad { position:sticky; bottom:calc(-24px - env(safe-area-inset-bottom)); display:flex; align-items:center; gap:10px; width:calc(100% + 36px); margin:18px -18px 0; padding:12px 18px; border:0; border-top:1px solid var(--linie); border-radius:0; background:var(--seite); text-align:left; } #einstellungsRad svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; } #mehr h2 { font-size:13px; font-weight:600; color:var(--leise); margin:22px 0 6px; } #mehr h2:first-child { margin-top:0; }
 
 .kalname small { display:block; font-size:12px; } .mehrKnopf { flex:none; color:var(--leise); }  #kalenderEins h2 { font-size:15px; margin:18px 0 4px; }
+
+/* Ziehen */
+.linie { position:absolute; left:var(--rand); right:0; height:1px; background:var(--linie); pointer-events:none; } .linie.zart { background:var(--fein); }
+.ziehbar { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; } .gezogen { opacity:.35 !important; } .ghost { z-index:2; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.22); } .ziel { background:color-mix(in srgb,var(--akzent) 16%,transparent); }
+.amZiehen, .amZiehen * { cursor:grabbing !important; -webkit-user-select:none; user-select:none; } .laengerUnten, .laengerUnten * { cursor:ns-resize !important; } .laengerRechts, .laengerRechts * { cursor:ew-resize !important; }
+@media (hover:hover) { .chip.feld.ziehbar:not(.kurz)::after { content:''; position:absolute; left:0; right:0; bottom:0; height:8px; cursor:ns-resize; } }
+#umfang { width:min(360px,calc(100% - 40px)); height:fit-content; border-radius:18px; padding:0; } #umfang[open] { display:grid; gap:10px; padding:20px; } #umfang > * { margin:0; } #meldung button { min-height:32px; margin-left:8px; padding:4px 10px; font-size:14px; color:var(--text); }
 
 /* Geburtstage */
 #gratulieren { flex:none; max-height:132px; overflow-y:auto; background:var(--warngrund); color:var(--warn); padding:4px calc(env(safe-area-inset-right) + 12px) 4px calc(env(safe-area-inset-left) + 16px); } .gzeile { display:flex; align-items:center; gap:10px; min-height:40px; } .gzeile .gname { flex:1; min-width:0; min-height:36px; padding:0; border:0; background:none; color:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .gzeile .klein { flex:none; color:var(--text); }

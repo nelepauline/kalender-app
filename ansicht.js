@@ -104,6 +104,7 @@ function chip(t, art, zeit, eng) {
   b.setAttribute('aria-label', t.name + ', ' + wann + ', ' + t.k.name + (t.g ? ', ' + t.g.name : '') + (t.grat ? gratuliert(t) ? ', gratuliert' : ', noch nicht gratuliert' : ''));
   if (t.bisTag < heute() || (t.bisTag === heute() && !t.ganz && minuten(t.bis) < jetzt())) b.classList.add('vorbei');
   b.onclick = e => { e.stopPropagation(); oeffneTermin(t); };
+  machZiehbar(b, t, art);
   return b;
 }
 
@@ -176,7 +177,7 @@ function zeichneRaster(tage) {
   const n = verteile(oben, tage).hoch, platz = alleGanztags ? 99 : 3;
   const links = el('div', '', 'links');
   if (n > 3) { const a = el('button', alleGanztags ? '▴' : '▾', 'rund'); a.type = 'button'; a.setAttribute('aria-label', alleGanztags ? 'Weniger ganztägige zeigen' : 'Alle ganztägigen zeigen'); a.onclick = () => { alleGanztags = !alleGanztags; zeichne(); }; links.append(a); }
-  tage.forEach((t, i) => { const z = el('div', '', 'gzelle'); z.style.gridColumn = String(i + 1); z.style.gridRow = '1 / -1'; z.onclick = () => oeffneNeu({ tag: t, ganztags: true }); ganz.append(z); });
+  tage.forEach((t, i) => { const z = el('div', '', 'gzelle'); z.dataset.tag = t; z.style.gridColumn = String(i + 1); z.style.gridRow = '1 / -1'; z.onclick = () => oeffneNeu({ tag: t, ganztags: true }); ganz.append(z); });
   setzeBalken(ganz, oben, tage, platz, 1, () => { alleGanztags = true; zeichne(); }, t => chip(frueh(t) ? Object.assign({}, t, { name: t.von + ' ' + t.name }) : t, 'balken'));
   const zeile = el('div', '', 'rganz'); zeile.append(links, ganz);
   kopf.append(namen, zeile);
@@ -184,8 +185,9 @@ function zeichneRaster(tage) {
   const feld = el('div', '', 'rfeld'), uhren = el('div', '', 'uhren');
   for (let s = ab + 2; s < 24; s += 2) { const u = el('span', schmal() ? String(s) : zwei(s) + ':00'); u.style.top = 'calc(var(--h) * ' + (s - ab) + ')'; uhren.append(u); }
   feld.append(uhren);
+  for (let s = 0; s < stunden; s++) { const l = el('i', '', 'linie' + (s % 2 ? ' zart' : '')); l.style.top = 'calc(var(--h) * ' + s + ')'; feld.append(l); } // jede Linie einzeln, damit nichts auseinanderläuft
   tage.forEach(t => {
-    const sp = el('div', '', 'spalte' + (t === h ? ' heute' : '')), da = [];
+    const sp = el('div', '', 'spalte' + (t === h ? ' heute' : '')), da = []; sp.dataset.tag = t;
     alles.filter(x => !x.balken && !frueh(x) && x.tag <= t && x.bisTag >= t).forEach(x => {
       const von = Math.max(x.tag < t ? 0 : minuten(x.von), ab * 60), bis = x.bisTag > t ? 1440 : minuten(x.bis);
       if (bis > von || x.tag === t) da.push({ t: x, ab: Math.min(von, 1410), bis: Math.max(bis, Math.min(von, 1410) + 30), echt: Math.max(bis, von) });
@@ -233,7 +235,7 @@ function zeichneMonat() {
     r.style.minHeight = Math.floor(hoch) + 'px';
     tage.forEach((t, i) => {
       const z = el('div', '', 'mzelle'), k = el('button', String(+t.slice(8)), 'mtag' + (t === h ? ' heute' : '') + (t.slice(0, 7) === anker.slice(0, 7) ? '' : ' fremd'));
-      z.style.left = i / 7 * 100 + '%'; k.style.gridColumn = String(i + 1);
+      z.dataset.tag = t; z.style.left = i / 7 * 100 + '%'; k.style.gridColumn = String(i + 1);
       z.onclick = () => schmal() ? zeigeAnsicht('tag', t) : oeffneNeu({ tag: t });
       k.type = 'button'; k.setAttribute('aria-label', schreibTag(t, { dateStyle: 'full' })); k.onclick = () => zeigeAnsicht('tag', t);
       r.append(z, k);
@@ -286,6 +288,7 @@ function titel() {
 }
 function zeichne() {
   if (!ein || !zugang) return;
+  if (zieht) { spaeterZeichnen = true; return; } // nicht unter dem Finger neu aufbauen
   const [ab, bis] = zeitraum(), tage = [];
   $('titel').textContent = titel();
   document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', x.dataset.filter === wahl.filter));
@@ -337,7 +340,7 @@ document.addEventListener('keydown', e => {
 // Mausrad: seitlich blättert. Nach oben oder unten wird gescrollt, und wer am Rand weiterdreht, blättert auch.
 const rad = { summe: 0, zuletzt: 0, geblaettert: 0, scrollt: false, ruhe: true };
 $('buehne').addEventListener('wheel', e => {
-  if (!frei() || e.ctrlKey) return; // ctrlKey = Zoomen mit zwei Fingern
+  if (!frei() || zieht || e.ctrlKey) return; // ctrlKey = Zoomen mit zwei Fingern
   const b = $('buehne'), mal = e.deltaMode === 1 ? 30 : e.deltaMode === 2 ? 400 : 1, jetztMs = Date.now(), pause = jetztMs - rad.zuletzt;
   const x = e.deltaX * mal, y = e.deltaY * mal, quer = Math.abs(x) > Math.abs(y), d = quer ? x : y;
   if (!d) return;

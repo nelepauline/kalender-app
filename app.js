@@ -265,6 +265,8 @@ function zeigeStart(text) {
 function leeren(text) {
   waehlt = false; zugang = null; ein = stand = personen = null; gruppen = []; eingang = { termine: [], fehler: [] }; stufe++; lager.clear(); haken = new Set(); anker = heute();
   schliesse(true);
+  if (zieht) aufraeumen();
+  if ($('umfang').open) $('umfang').close();
   if ($('farbwahl').open) $('farbwahl').close();
   if ($('verwaltung').open) $('verwaltung').close();
   ['buehne', 'gratulieren', 'links', 'fragen', 'hinweise', 'gruppen', 'personenListe', 'kalenderListe', 'gruppenListe', 'eingangListe', 'eingangWahl', 'gruppe', 'kuerzelListe'].forEach(id => $(id).replaceChildren());

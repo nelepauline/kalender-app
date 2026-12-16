@@ -67,7 +67,7 @@ function baueFenster(t, hier) {
     const l = el('label', '', 'wahl an'), c = el('input'); c.type = 'checkbox'; c.checked = gratuliert(hier.t); c.onchange = () => gratuliere(hier.t, c.checked);
     l.append(c, el('span', 'Gratuliert')); teile.splice(2, 0, l);
   }
-  if (t.serie) teile.push(el('p', t.darf ? 'Termin einer Serie: Eine neue Zeit gilt nur für diesen Tag. Alles andere gilt für die ganze Serie.' + (t.teile.some(x => x.fremd) ? ' Die Wiederholung kann nur ändern, wer das Original erstellt hat.' : '') : 'Termin einer Serie', 'leise'));
+  if (t.serie) teile.push(el('p', t.darf ? (ein.umfang ? 'Termin einer Serie: Bei Name, Zeit, Ort und Notizen fragt die App beim Speichern, ob nur dieser Termin oder die ganze Serie gemeint ist. Alles andere gilt immer für die ganze Serie.' : 'Termin einer Serie: Eine neue Zeit gilt nur für diesen Tag. Alles andere gilt für die ganze Serie.') + (t.teile.some(x => x.fremd) ? ' Die Wiederholung kann nur ändern, wer das Original erstellt hat.' : '') : 'Termin einer Serie', 'leise'));
 
   // Wiederholen. Bei einem Original von jemand anderem kann nur diese Person die Serie ändern.
   const fremdes = !t.neu && t.teile.some(x => x.fremd), oft = t.neu ? wiederholWahl(zeit) : t.darf && t.regel !== undefined && !fremdes ? wiederholWahl(zeit, t.regel) : null;
@@ -157,7 +157,7 @@ function baueFenster(t, hier) {
   let s = null;
   if (t.darf) {
     s = el('button', 'Speichern', 'haupt'); s.type = 'button';
-    s.onclick = () => {
+    s.onclick = async () => {
       const fertig = text => r => { schliesse(true); const f = r.fehlt || []; melde(f.length ? text + ' Nur in „' + f.join('“ und „') + '“ nicht: Den Kalender gibt es nicht mehr.' : text, !!f.length); veraltet(); frischeStand(); };
       const z = zeit.lesen();
       if (!name.value.trim()) { melde('Bitte einen Namen eingeben.', true); name.focus(); return; }
@@ -168,8 +168,12 @@ function baueFenster(t, hier) {
       } else {
         const d = aenderung();
         if (!Object.keys(d).length) return schliesse(true);
-        if (d.wiederholung && t.serie && d.zeit) { melde('Bitte speichere zuerst die neue Zeit und dann die Wiederholung.', true); return; }
+        if (d.wiederholung && t.serie && d.zeit && !ein.umfang) { melde('Bitte speichere zuerst die neue Zeit und dann die Wiederholung.', true); return; }
         if (d.wiederholung && t.serie && !d.wiederholung.wiederholen && !confirm('Die Wiederholung entfernen? Es bleibt nur der erste Termin am ' + schreibTag(t.regel.start, { day: 'numeric', month: 'long', year: 'numeric' }) + '. Alle anderen Termine dieser Serie verschwinden' + (t.link ? ', auch in den verknüpften Kalendern.' : '.'))) return;
+        if (t.serie && ein.umfang && ['name', 'ort', 'notizen', 'zeit'].some(k => d[k] !== undefined)) {
+          d.umfang = d.wiederholung ? 'alle' : await fragUmfang('Was möchtest du ändern?' + (d.zeit ? ' ' + ALLE_HINWEIS : ''));
+          if (!d.umfang) return;
+        }
         ruf('terminSpeichern', [t.kal, t.ev, d], fertig('Gespeichert.'), 'Wird gespeichert …');
       }
     };
