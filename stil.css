@@ -91,6 +91,8 @@ label.an { justify-content:space-between; } label.an > span:not(.punkt) { flex:1
 /* Einstellungen */
 #einstellungsRad { position:sticky; bottom:calc(-24px - env(safe-area-inset-bottom)); display:flex; align-items:center; gap:10px; width:calc(100% + 36px); margin:18px -18px 0; padding:12px 18px; border:0; border-top:1px solid var(--linie); border-radius:0; background:var(--seite); text-align:left; } #einstellungsRad svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; } #mehr h2 { font-size:13px; font-weight:600; color:var(--leise); margin:22px 0 6px; } #mehr h2:first-child { margin-top:0; }
 
+.kalname small { display:block; font-size:12px; } .mehrKnopf { flex:none; color:var(--leise); }  #kalenderEins h2 { font-size:15px; margin:18px 0 4px; }
+
 /* Geburtstage */
 #gratulieren { flex:none; max-height:132px; overflow-y:auto; background:var(--warngrund); color:var(--warn); padding:4px calc(env(safe-area-inset-right) + 12px) 4px calc(env(safe-area-inset-left) + 16px); } .gzeile { display:flex; align-items:center; gap:10px; min-height:40px; } .gzeile .gname { flex:1; min-width:0; min-height:36px; padding:0; border:0; background:none; color:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .gzeile .klein { flex:none; color:var(--text); }
 .mithaken { display:flex; align-items:center; gap:8px; margin-bottom:4px; } .mithaken .termin { flex:1; min-width:0; margin:0; } .abhaken { flex:none; width:36px; height:36px; min-height:0; padding:0; border:2px solid var(--leise); border-radius:50%; font-weight:700; } .abhaken[aria-pressed=true] { background:var(--akzent); border-color:var(--akzent); color:var(--auf); }

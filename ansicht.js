@@ -8,6 +8,7 @@ const merkeWahl = () => localStorage.setItem(MERKEN, JSON.stringify(wahl));
 const kurzform = id => { let h = 2166136261; for (const z of id) h = Math.imul(h ^ z.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
 const gewaehltIn = (k, filter) => { if (k.art === 'weg') return false; if (filter === 'alle') return k.an; const m = (wahl.meine || {})[kurzform(k.id)]; return m === undefined ? k.art === 'mein' : m; };
 const sichtbar = k => gewaehltIn(k, wahl.filter);
+const gezeigt = k => sichtbar(k) && !(k.ohne || []).includes(wahl.ansicht); // pro Kalender einstellbar, zum Beispiel nicht im Monat
 let ein = null;      // { kalender, gruppen } vom Skript
 let anker = heute(); // Tag, um den sich die Ansicht dreht
 let alleGanztags = false;
@@ -65,7 +66,7 @@ function gruppeFuer(name, fest) {
   return ein.gruppen.find(g => g.id === fest) || ein.gruppen.find(g => g.worte.some(w => n.includes(w.toLowerCase()))) || null;
 }
 /** Sichtbare Termine, verknüpfte nur einmal. */
-function sammle(ab, bis, gilt = sichtbar) {
+function sammle(ab, bis, gilt = gezeigt) {
   const da = new Set(), fest = {}, je = new Map(), an = {};
   ein.kalender.forEach(k => { an[k.id] = gilt(k); });
   monateVon(ab, bis).forEach(m => (lager.get(m) || { termine: [] }).termine.forEach(t => {
@@ -80,10 +81,10 @@ function sammle(ab, bis, gilt = sichtbar) {
   return [...je.values()].map(t => {
     const k = kalenderMit(t.kal), g = gruppeFuer(t.name, fest[t.key] || t.gruppe);
     const dauer = t.ganz ? 1440 : tageDazwischen(t.tag, t.bisTag) * 1440 + minuten(t.bis) - minuten(t.von);
-    return Object.assign({}, t, { name: t.name || '(ohne Namen)', k, g, farbe: g ? g.farbe : k.farbe, grat: !!(g && g.gratulieren), balken: t.ganz || dauer >= 1440 });
+    return Object.assign({}, t, { name: t.name || '(ohne Namen)', k, g, farbe: g && wahl.filter !== 'alle' ? g.farbe : k.farbe, grat: !!(g && g.gratulieren), balken: t.ganz || dauer >= 1440 });
   }).sort((a, b) => (a.tag + (a.balken ? '' : a.von)).localeCompare(b.tag + (b.balken ? '' : b.von)) || b.bisTag.localeCompare(a.bisTag) || a.name.localeCompare(b.name));
 }
-/** Fläche in der Farbe der Gruppe (sonst des Kalenders), Streifen immer in der Farbe des Kalenders. */
+/** Fläche in der Farbe der Gruppe (nur bei „Meine“, sonst des Kalenders), Streifen immer in der Farbe des Kalenders. */
 function faerbe(b, t) { b.style.setProperty('--f', ton(t.farbe)); b.style.setProperty('--k', ton(t.k.farbe)); b.classList.toggle('pastell', !!pastell(t.farbe)); }
 /** Ein Termin als Knopf. art: 'feld' (Stundenraster) oder 'balken' (ganztägig und Monat). */
 function chip(t, art, zeit, eng) {
@@ -257,7 +258,7 @@ function zeichneListe() {
       b.type = 'button'; faerbe(b, x);
       z.textContent = x.ganz ? 'ganztägig' : x.von + '–' + (x.bis === '24:00' ? '00:00' : x.bis);
       const wo = [x.k.name].concat((x.kals || []).filter(k => k !== x.kal).map(k => kalenderMit(k).name)).join(', ');
-      text.append(el('div', x.name, 'titel'), el('div', wo + (x.g ? ' · ' + x.g.name : '') + (x.wem ? ' · von ' + x.wem : '') + (x.ort ? ' · ' + x.ort : ''), 'leise'));
+      text.append(el('div', x.name, 'titel'), el('div', wo + (x.g && wahl.filter !== 'alle' ? ' · ' + x.g.name : '') + (x.wem ? ' · von ' + x.wem : '') + (x.ort ? ' · ' + x.ort : ''), 'leise'));
       b.append(z, text); b.onclick = () => oeffneTermin(x);
       if (x.grat) { const r = el('div', '', 'mithaken'); r.append(b, hakenKnopf(x)); raus.push(r); } else raus.push(b);
     });

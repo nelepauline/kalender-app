@@ -84,6 +84,23 @@ async function merke(funktion, args, zurueck) {
   try { await frage(funktion, args); }
   catch (f) { if (z === zugang) { zurueck(); zeigeKalender(); zeichne(); melde('Nicht gespeichert: ' + f.message, true); } }
 }
+const SICHTEN = { tag: 'Tag', dreitage: '3 Tage', woche: 'Woche', monat: 'Monat', liste: 'Liste' };
+const kalenderFarbe = k => farbFeld(k.farbe, 'Farbe von ' + k.name, f => { const alt = k.farbe; k.farbe = f; zeigeKalender(); zeichne(); merke('farbeSetzen', [k.id, f], () => { k.farbe = alt; }); });
+/** Ein Kalender: Farbe und in welchen Ansichten er zu sehen ist. */
+function zeigeKalenderEins(k) {
+  const box = $('kalenderEins'), farbe = el('div', '', 'zeilewahl');
+  farbe.append(el('span', 'Farbe'), kalenderFarbe(k));
+  box.replaceChildren(farbe, el('h2', 'Zeigen in'), ...Object.keys(SICHTEN).map(a => {
+    const l = el('label', '', 'wahl an'), c = el('input'); c.type = 'checkbox'; c.checked = !(k.ohne || []).includes(a);
+    c.onchange = () => {
+      const alt = k.ohne || []; k.ohne = Object.keys(SICHTEN).filter(x => x === a ? !c.checked : alt.includes(x));
+      zeigeKalender(); zeichne();
+      merke('ansichtenSetzen', [k.id, k.ohne], () => { k.ohne = alt; c.checked = !alt.includes(a); });
+    };
+    l.append(c, el('span', SICHTEN[a])); return l;
+  }), el('p', '„3 Tage“ gibt es nur am iPhone. Das gilt auf allen Geräten, bei „Meine“ und bei „Geteilt“.', 'leise'));
+  zeigeBereich('kalenderEins', k.name);
+}
 let waehlt = false; // links gerade die Auswahl ändern
 /** Links stehen nur die Kalender der aktuellen Ansicht. Beim Ändern stehen alle da, mit Häkchen. */
 function zeigeKalender() {
@@ -112,8 +129,10 @@ function zeigeKalender() {
       const z = el('div', '', 'kal'), l = el(waehlt ? 'label' : 'div', '', 'kalname');
       if (waehlt) { const c = el('input'); c.type = 'checkbox'; c.checked = sichtbar(k); c.style.accentColor = ton(k.farbe); c.onchange = () => setze([k], c.checked); l.append(c); }
       l.append(el('span', k.name + (k.gesperrt ? ' (gesperrt)' : '')));
-      const f = farbFeld(k.farbe, 'Farbe von ' + k.name, f => { const alt = k.farbe; k.farbe = f; zeigeKalender(); zeichne(); merke('farbeSetzen', [k.id, f], () => { k.farbe = alt; }); });
-      z.append(...(waehlt ? [l, f] : [f, l])); raus.push(z);
+      const f = kalenderFarbe(k), mehr = el('button', '⋯', 'rund mehrKnopf'); mehr.type = 'button'; mehr.setAttribute('aria-label', 'Einstellungen für ' + k.name); mehr.onclick = () => zeigeKalenderEins(k);
+      const ohne = Object.keys(SICHTEN).filter(a => (k.ohne || []).includes(a)).map(a => SICHTEN[a]);
+      if (ohne.length && !waehlt) l.lastChild.append(el('small', ohne.length === 5 ? 'in keiner Ansicht' : 'nicht in ' + ohne.join(', '), 'leise'));
+      z.append(...(waehlt ? [l, f] : [f, l, mehr])); raus.push(z);
     });
   });
   if (!waehlt && !ein.kalender.some(sichtbar)) raus.push(el('p', 'Hier ist noch kein Kalender ausgewählt.', 'leise'));
@@ -192,7 +211,7 @@ function zeigeEingangWahl() {
 
 /* ---------- Verwaltung ---------- */
 
-const BEREICHE = { mehr: 'Einstellungen', eingang: 'Eingang', einstellungen: 'Neue Termine von anderen', gruppe: 'Gruppe', liste: 'Verknüpfte Termine', doppelte: 'Doppelte Termine', personen: 'Wer sieht was', kuerzel: 'Kürzel ändern' };
+const BEREICHE = { kalenderEins: 'Kalender', mehr: 'Einstellungen', eingang: 'Eingang', einstellungen: 'Neue Termine von anderen', gruppe: 'Gruppe', liste: 'Verknüpfte Termine', doppelte: 'Doppelte Termine', personen: 'Wer sieht was', kuerzel: 'Kürzel ändern' };
 let ausMehr = false; // kam man aus den Einstellungen? Dann führt der Knopf oben links dorthin zurück
 function zeigeBereich(name, titelText) {
   ausMehr = name !== 'mehr' && $('verwaltung').open && (ausMehr || !$('mehr').hidden);

@@ -67,10 +67,10 @@ function baueFenster(t, hier) {
     const l = el('label', '', 'wahl an'), c = el('input'); c.type = 'checkbox'; c.checked = gratuliert(hier.t); c.onchange = () => gratuliere(hier.t, c.checked);
     l.append(c, el('span', 'Gratuliert')); teile.splice(2, 0, l);
   }
-  if (t.serie) teile.push(el('p', t.darf ? 'Termin einer Serie: Eine neue Zeit gilt nur für diesen Tag. Alles andere gilt für die ganze Serie.' : 'Termin einer Serie', 'leise'));
+  if (t.serie) teile.push(el('p', t.darf ? 'Termin einer Serie: Eine neue Zeit gilt nur für diesen Tag. Alles andere gilt für die ganze Serie.' + (t.teile.some(x => x.fremd) ? ' Die Wiederholung kann nur ändern, wer das Original erstellt hat.' : '') : 'Termin einer Serie', 'leise'));
 
-  // Wiederholen (nur beim Anlegen)
-  const oft = t.neu ? wiederholWahl(zeit) : null;
+  // Wiederholen. Bei einem Original von jemand anderem kann nur diese Person die Serie ändern.
+  const fremdes = !t.neu && t.teile.some(x => x.fremd), oft = t.neu ? wiederholWahl(zeit) : t.darf && t.regel !== undefined && !fremdes ? wiederholWahl(zeit, t.regel) : null;
   if (oft) { beiTag = oft.zeige; teile.push(oft.box); }
 
   // Gruppe
@@ -146,6 +146,7 @@ function baueFenster(t, hier) {
     if (notiz.value !== t.notizen) d.notizen = notiz.value;
     if (z.ganztags !== v.ganztags || z.tag !== v.tag || z.bisTag !== v.bisTag || (!z.ganztags && (z.von !== v.von || z.bis !== v.bis))) d.zeit = { ganztags: z.ganztags, tag: z.tag, bisTag: z.bisTag, von: z.von, bis: z.bis };
     if (haupt !== t.mein) d.haupt = haupt;
+    if (oft && !t.neu && oft.geaendert()) d.wiederholung = oft.lesen();
     if (gruppe.options.length && gruppe.value !== (t.gruppe || '')) d.gruppe = gruppe.value;
     if (JSON.stringify(kopienJetzt()) !== kopienVorher) d.kopien = kopienJetzt();
     if (kopienJetzt().length && notizAn.checked === !!t.ohneNotizen) d.ohneNotizen = !notizAn.checked;
@@ -167,6 +168,8 @@ function baueFenster(t, hier) {
       } else {
         const d = aenderung();
         if (!Object.keys(d).length) return schliesse(true);
+        if (d.wiederholung && t.serie && d.zeit) { melde('Bitte speichere zuerst die neue Zeit und dann die Wiederholung.', true); return; }
+        if (d.wiederholung && t.serie && !d.wiederholung.wiederholen && !confirm('Die Wiederholung entfernen? Es bleibt nur der erste Termin am ' + schreibTag(t.regel.start, { day: 'numeric', month: 'long', year: 'numeric' }) + '. Alle anderen Termine dieser Serie verschwinden' + (t.link ? ', auch in den verknüpften Kalendern.' : '.'))) return;
         ruf('terminSpeichern', [t.kal, t.ev, d], fertig('Gespeichert.'), 'Wird gespeichert …');
       }
     };
