@@ -76,7 +76,8 @@ function zeigeFragen(d) {
 }
 
 function zeigeListe(d) {
-  stand = d;
+  stand = d; setzeHaken(d.gratuliert);
+  if (ein) zeichne();
   zeigeFragen(d);
   if (ein) { zeigeEingang(); pruefeKalender(d); }
   const h = $('hinweise');

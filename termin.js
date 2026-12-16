@@ -1,5 +1,4 @@
 // Fenster zum Anlegen und Bearbeiten eines Termins
-const WIEDERHOLEN = [['', 'Nie'], ['tag', 'Jeden Tag'], ['woche', 'Jede Woche'], ['zweiwochen', 'Alle 2 Wochen'], ['monat', 'Jeden Monat'], ['jahr', 'Jedes Jahr']];
 let fensterNr = 0;
 
 function oeffneNeu(v) {
@@ -10,7 +9,7 @@ function oeffneNeu(v) {
 }
 async function oeffneTermin(t) {
   const nr = ++fensterNr, warten = el('p', 'Wird geladen …', 'leise'), fuer = zugang;
-  const hier = { id: t.kal, name: t.k.name, farbe: t.k.farbe };
+  const hier = { t, id: t.kal, name: t.k.name, farbe: t.k.farbe };
   rahmen(t.name, null, [stehtIn(hier, []), warten]);
   try {
     const i = await frage('terminInfo', [t.kal, t.ev]);
@@ -61,23 +60,18 @@ function baueFenster(t, hier) {
   const block = (text, ...inhalt) => { const f = el('fieldset'); f.append(el('legend', text), ...inhalt); return f; };
   const [lName, name] = feld('Name', t.name), [lOrt, ort] = feld('Ort', t.ort), [lNotiz, notiz] = feld('Notizen', t.notizen, true);
   lName.className = 'nurname'; name.className = 'titelfeld'; name.placeholder = 'Name';
-  const zeit = zeitWahl(t, !t.darf), teile = [lName, zeit.box], mein = ein.kalender.filter(k => k.art === 'mein'), geteilt = ein.kalender.filter(k => k.art === 'geteilt');
+  let beiTag = () => {};
+  const zeit = zeitWahl(t, !t.darf, () => beiTag()), teile = [lName, zeit.box], mein = ein.kalender.filter(k => k.art === 'mein'), geteilt = ein.kalender.filter(k => k.art === 'geteilt');
   if (hier) teile.splice(1, 0, stehtIn(hier, t.teile));
+  if (hier && hier.t.grat) { // Geburtstag: gleich hier abhaken
+    const l = el('label', '', 'wahl an'), c = el('input'); c.type = 'checkbox'; c.checked = gratuliert(hier.t); c.onchange = () => gratuliere(hier.t, c.checked);
+    l.append(c, el('span', 'Gratuliert')); teile.splice(2, 0, l);
+  }
   if (t.serie) teile.push(el('p', t.darf ? 'Termin einer Serie: Eine neue Zeit gilt nur für diesen Tag. Alles andere gilt für die ganze Serie.' : 'Termin einer Serie', 'leise'));
 
   // Wiederholen (nur beim Anlegen)
-  const oft = el('select'); let oftBis = '';
-  if (t.neu) {
-    WIEDERHOLEN.forEach(([w, n]) => { const o = el('option', n); o.value = w; oft.append(o); });
-    const l = el('label'), ende = el('div', '', 'block'), knopf = el('button', 'Ohne Ende', 'feld'), ohne = el('button', 'Ohne Ende', 'klein'), monat = el('div', '', 'monat');
-    knopf.type = ohne.type = 'button'; monat.hidden = ende.hidden = true;
-    const setze = tag => { oftBis = tag; knopf.textContent = tag ? schreibTag(tag, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Ohne Ende'; monat.hidden = true; };
-    knopf.onclick = () => { monat.hidden = !monat.hidden; const w = oftBis || zeit.lesen().tag; monat.replaceChildren(monatsFeld(w, oftBis, setze), ohne); };
-    ohne.onclick = () => setze('');
-    oft.onchange = () => { ende.hidden = !oft.value; };
-    l.append(el('span', 'Wiederholen'), oft); ende.append(el('span', 'Letzter Tag'), knopf, monat);
-    teile.push(l, ende);
-  }
+  const oft = t.neu ? wiederholWahl(zeit) : null;
+  if (oft) { beiTag = oft.zeige; teile.push(oft.box); }
 
   // Gruppe
   const gruppe = el('select');
@@ -166,8 +160,9 @@ function baueFenster(t, hier) {
       const fertig = text => r => { schliesse(true); const f = r.fehlt || []; melde(f.length ? text + ' Nur in „' + f.join('“ und „') + '“ nicht: Den Kalender gibt es nicht mehr.' : text, !!f.length); veraltet(); frischeStand(); };
       const z = zeit.lesen();
       if (!name.value.trim()) { melde('Bitte einen Namen eingeben.', true); name.focus(); return; }
+      if (oft && oft.fehler()) { melde(oft.fehler(), true); return; }
       if (t.neu) {
-        const f = Object.assign({}, z, { name: name.value, ort: ort.value, notizen: notiz.value, haupt, kopien: kopienJetzt(), ohneNotizen: !notizAn.checked, wiederholen: oft.value, wiederholenBis: oftBis, gruppe: gruppe.value });
+        const f = Object.assign({}, z, { name: name.value, ort: ort.value, notizen: notiz.value, haupt, kopien: kopienJetzt(), ohneNotizen: !notizAn.checked, gruppe: gruppe.value }, oft.lesen());
         ruf('terminNeu', [f], fertig('Termin ist eingetragen.'), 'Wird eingetragen …');
       } else {
         const d = aenderung();

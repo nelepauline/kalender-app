@@ -42,36 +42,25 @@
     <button class="rund pfeil" id="zurueck" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="rund pfeil" id="vor" aria-label="Weiter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <h1 id="titel"></h1>
-    <div class="schalter breit" role="group" aria-label="Welche Kalender"><button data-filter="meine">Meine</button><button data-filter="alle">Alle</button></div>
+    <div class="schalter breit" role="group" aria-label="Welche Kalender"><button data-filter="meine">Meine</button><button data-filter="alle">Geteilt</button></div>
     <div class="schalter" id="ansichten" role="group" aria-label="Ansicht"><button data-ansicht="tag">Tag</button><button data-ansicht="dreitage" class="drei">3 Tage</button><button data-ansicht="woche">Woche</button><button data-ansicht="monat">Monat</button><button data-ansicht="liste">Liste</button></div>
     <button class="rund" id="eingangKnopf" aria-label="Eingang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/></svg><span id="zahl" hidden></span></button>
     <div id="arbeit" aria-hidden="true"></div>
   </header>
+  <div id="gratulieren" role="status" hidden></div>
   <div id="mitte">
     <aside id="seite" aria-label="Kalender und Einstellungen" hidden>
       <button class="haupt" id="plusSeite">Neuer Termin</button>
       <div id="mini"></div>
       <div id="kalenderListe"></div>
-      <h2>Gruppen</h2>
-      <div id="gruppenListe"></div>
-      <button type="button" class="zeile" id="neueGruppe">Neue Gruppe</button>
-      <h2>Stunden in Tag und Woche</h2>
-      <div class="schalter" role="group" aria-label="Stunden"><button data-stunden="tag">6–24 Uhr</button><button data-stunden="alle">Alle 24</button></div>
-      <h2>Verwalten</h2>
-      <button type="button" class="zeile" data-bereich="einstellungen">Neue Termine von anderen</button>
-      <button type="button" class="zeile" data-bereich="liste">Verknüpfte Termine</button>
-      <button type="button" class="zeile" data-bereich="doppelte">Doppelte Termine</button>
-      <button type="button" class="zeile" data-bereich="personen">Wer sieht was</button>
-      <button type="button" class="zeile" data-bereich="kuerzel">Kürzel ändern</button>
-      <button type="button" class="zeile" id="neuLaden">Aktualisieren</button>
-      <button type="button" class="zeile gefahr" id="trennen">Verbindung auf diesem Gerät löschen</button>
+      <button type="button" id="einstellungsRad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9"/><circle cx="12" cy="12" r="6.4"/></svg>Einstellungen</button>
     </aside>
     <div id="schleier" hidden></div>
     <main id="buehne" tabindex="-1"></main>
   </div>
   <div id="leisteUnten">
     <button id="heuteUnten">Heute</button>
-    <div class="schalter" role="group" aria-label="Welche Kalender"><button data-filter="meine">Meine</button><button data-filter="alle">Alle</button></div>
+    <div class="schalter" role="group" aria-label="Welche Kalender"><button data-filter="meine">Meine</button><button data-filter="alle">Geteilt</button></div>
     <button class="haupt" id="plusUnten" aria-label="Neuer Termin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <button id="plus" aria-label="Neuer Termin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -84,6 +73,23 @@
   <div class="fkopf"><button type="button" class="rund" id="verwaltungZu" aria-label="Schließen">✕</button><h2 id="verwaltungTitel"></h2></div>
   <div class="finhalt">
   <p class="meldung" role="status"></p>
+  <section id="mehr" hidden>
+    <h2>Gruppen</h2>
+    <div id="gruppenListe"></div>
+    <button type="button" class="zeile" id="neueGruppe">Neue Gruppe</button>
+    <button type="button" class="zeile" id="geburtstage">Geburtstage einrichten</button>
+    <h2>Stunden in Tag und Woche</h2>
+    <div class="schalter" role="group" aria-label="Stunden"><button data-stunden="tag">6–24 Uhr</button><button data-stunden="alle">Alle 24</button></div>
+    <h2>Termine und Kalender</h2>
+    <button type="button" class="zeile" data-bereich="einstellungen">Neue Termine von anderen</button>
+    <button type="button" class="zeile" data-bereich="liste">Verknüpfte Termine</button>
+    <button type="button" class="zeile" data-bereich="doppelte">Doppelte Termine</button>
+    <button type="button" class="zeile" data-bereich="personen">Wer sieht was</button>
+    <button type="button" class="zeile" data-bereich="kuerzel">Kürzel ändern</button>
+    <h2>App</h2>
+    <button type="button" class="zeile" id="neuLaden">Aktualisieren</button>
+    <button type="button" class="zeile gefahr" id="trennen">Verbindung auf diesem Gerät löschen</button>
+  </section>
   <section id="eingang" hidden>
     <div id="fragen"></div>
     <section id="hinweise" class="hinweis" hidden></section>
@@ -124,6 +130,8 @@
 <script src="zeit.js"></script>
 <script src="farben.js"></script>
 <script src="ansicht.js"></script>
+<script src="gratulieren.js"></script>
+<script src="wiederholen.js"></script>
 <script src="termin.js"></script>
 <script src="verwalten.js"></script>
 <script src="app.js"></script>

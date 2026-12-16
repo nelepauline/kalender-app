@@ -43,10 +43,10 @@ function monatsFeld(zeig, gewaehlt, tun) {
 }
 
 /** Baut die Auswahl. start: { ganztags, tag, bisTag, von, bis }. lesen() gibt dasselbe zurück. */
-function zeitWahl(start, gesperrt) {
+function zeitWahl(start, gesperrt, beiTag) {
   const w = Object.assign({}, start, { von: start.von || '09:00', bis: start.bis || '10:00' });
   const box = el('div'), zeile = el('label', '', 'wahl an'), ganz = el('input'), tage = el('div', '', 'zwei'), monat = el('div', '', 'monat'), uhr = el('div', '', 'zwei'), knopf = {}, uhren = {};
-  let offen = null;
+  let offen = null, bereit = false;
   ganz.type = 'checkbox'; ganz.checked = w.ganztags; ganz.disabled = !!gesperrt; zeile.append(ganz, el('span', 'Ganztägig'));
   ganz.onchange = () => { w.ganztags = ganz.checked; uhr.hidden = ganz.checked; };
   uhr.hidden = !!w.ganztags; monat.hidden = true;
@@ -54,6 +54,7 @@ function zeitWahl(start, gesperrt) {
     w[id] = iso;
     knopf[id].textContent = schreibTag(iso, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
     knopf[id].setAttribute('aria-label', (id === 'tag' ? 'Von: ' : 'Bis: ') + schreibTag(iso, { dateStyle: 'full' }));
+    if (id === 'tag' && beiTag && bereit) beiTag();
   };
   const zeigeMonat = id => {
     offen = id;
@@ -92,6 +93,6 @@ function zeitWahl(start, gesperrt) {
     }; });
     z.append(uhren[id][0], ':', uhren[id][1]); b.append(el('span', text), z); uhr.append(b); setzeUhr(id, w[id]);
   });
-  box.append(zeile, tage, monat, uhr);
+  box.append(zeile, tage, monat, uhr); bereit = true;
   return { box, lesen: () => Object.assign({}, w) };
 }

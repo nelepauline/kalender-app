@@ -87,9 +87,10 @@ async function merke(funktion, args, zurueck) {
 let waehlt = false; // links gerade die Auswahl ändern
 /** Links stehen nur die Kalender der aktuellen Ansicht. Beim Ändern stehen alle da, mit Häkchen. */
 function zeigeKalender() {
+  $('geburtstage').hidden = ein.gruppen.some(g => g.gratulieren);
   const raus = [], filter = wahl.filter, kopf = el('div', '', 'auswahlkopf'), knopf = el('button', waehlt ? 'Fertig' : 'Auswählen', 'klein');
   knopf.type = 'button'; knopf.onclick = () => { waehlt = !waehlt; zeigeKalender(); $('kalenderListe').querySelector('.auswahlkopf button').focus(); };
-  kopf.append(el('strong', 'Ansicht „' + (filter === 'alle' ? 'Alle' : 'Meine') + '“'), knopf); raus.push(kopf);
+  kopf.append(el('strong', 'Ansicht „' + (filter === 'alle' ? 'Geteilt' : 'Meine') + '“'), knopf); raus.push(kopf);
   if (waehlt) raus.push(el('p', 'Hake an, was du hier sehen willst.', 'leise'));
   const setze = (wen, an) => {
     if (filter === 'alle') {
@@ -124,20 +125,26 @@ function zeigeKalender() {
 
 /* ---------- Gruppen ---------- */
 
-function zeigeGruppe(g) {
+/** geburtstage: true = Vorschlag für eine Gruppe, die ans Gratulieren erinnert. */
+function zeigeGruppe(g, geburtstage) {
   const neu = !g, form = el('form'), name = el('input'), worte = el('input'), feld = (text, ...i) => { const l = el('label'); l.append(el('span', text), ...i); return l; };
-  g = g || { name: '', farbe: PALETTE[14][1], worte: [], kalender: [] };
+  g = g || (geburtstage ? { name: 'Geburtstage', farbe: PALETTE[11][1], worte: ['Geburtstag', 'Birthday'], kalender: [] } : { name: '', farbe: PALETTE[14][1], worte: [], kalender: [] });
+  const grat = el('label', '', 'wahl an'), gratAn = el('input'); gratAn.type = 'checkbox'; gratAn.checked = !!(geburtstage || g.gratulieren); grat.append(gratAn, el('span', 'Ans Gratulieren erinnern'));
   let farbe = g.farbe;
   name.type = worte.type = 'text'; name.required = true; name.value = g.name; worte.value = g.worte.join(', '); worte.placeholder = 'zum Beispiel Probe, Aufführung';
-  const haken = ein.kalender.filter(k => k.art === 'geteilt').map(k => { const l = el('label', '', 'wahl'), c = el('input'); c.type = 'checkbox'; c.checked = g.kalender.includes(k.id); l.append(c, punkt(k.farbe), k.name); return { k, c, l }; });
-  const wo = el('fieldset'); wo.append(el('legend', 'Neue Termine dieser Gruppe auch eintragen in (Vorschlag)'), ...haken.map(h => h.l));
+  const wahlen = ein.kalender.filter(k => k.art === 'geteilt').map(k => { const l = el('label', '', 'wahl'), c = el('input'); c.type = 'checkbox'; c.checked = g.kalender.includes(k.id); l.append(c, punkt(k.farbe), k.name); return { k, c, l }; });
+  const wo = el('fieldset'); wo.append(el('legend', 'Neue Termine dieser Gruppe auch eintragen in (Vorschlag)'), ...wahlen.map(h => h.l));
   const s = el('button', 'Gruppe speichern', 'haupt');
   form.append(feld('Name', name), feld('Farbe', farbFeld(farbe, 'Farbe der Gruppe', f => { farbe = f; })), feld('Stichwörter, mit Komma getrennt (freiwillig)', worte),
-    el('p', 'Termine mit einem dieser Wörter im Namen gehören automatisch dazu. Im Termin kannst du die Gruppe auch selbst wählen.', 'leise'), wo, s);
+    el('p', 'Termine mit einem dieser Wörter im Namen gehören automatisch dazu. Im Termin kannst du die Gruppe auch selbst wählen.', 'leise'),
+    grat, el('p', 'Für Geburtstage: Ab dem Tag steht der Name oben in der App, bis du ihn abhakst.', 'leise'), wo, s);
   form.onsubmit = e => {
     e.preventDefault();
-    ruf('gruppeSpeichern', [{ id: g.id, name: name.value, farbe, worte: worte.value.split(','), kalender: haken.filter(h => h.c.checked).map(h => h.k.id) }],
-      r => { ein.gruppen = r; zeigeKalender(); zeichne(); $('verwaltung').close(); melde('Gruppe ist gespeichert.'); }, 'Wird gespeichert …');
+    ruf('gruppeSpeichern', [{ id: g.id, name: name.value, farbe, worte: worte.value.split(','), kalender: wahlen.filter(h => h.c.checked).map(h => h.k.id), gratulieren: gratAn.checked }],
+      r => {
+        ein.gruppen = r; zeigeKalender(); zeichne(); $('verwaltung').close(); lade();
+        if (gratAn.checked && !r.some(x => x.gratulieren)) melde('Gespeichert, aber noch ohne Erinnerung. Dafür braucht es die neueste Version vom Skript.', true); else melde('Gruppe ist gespeichert.');
+      }, 'Wird gespeichert …');
   };
   if (!neu) {
     const w = el('button', 'Gruppe löschen', 'gefahr voll abstand'); w.type = 'button';
@@ -148,6 +155,7 @@ function zeigeGruppe(g) {
   zeigeBereich('gruppe', neu ? 'Neue Gruppe' : g.name);
 }
 $('neueGruppe').onclick = () => { if (ein) zeigeGruppe(); };
+$('geburtstage').onclick = () => { if (ein) zeigeGruppe(ein.gruppen.find(g => /geburtstag/i.test(g.name)), true); };
 
 /* ---------- Eingang ---------- */
 
@@ -184,8 +192,11 @@ function zeigeEingangWahl() {
 
 /* ---------- Verwaltung ---------- */
 
-const BEREICHE = { eingang: 'Eingang', einstellungen: 'Neue Termine von anderen', gruppe: 'Gruppe', liste: 'Verknüpfte Termine', doppelte: 'Doppelte Termine', personen: 'Wer sieht was', kuerzel: 'Kürzel ändern' };
+const BEREICHE = { mehr: 'Einstellungen', eingang: 'Eingang', einstellungen: 'Neue Termine von anderen', gruppe: 'Gruppe', liste: 'Verknüpfte Termine', doppelte: 'Doppelte Termine', personen: 'Wer sieht was', kuerzel: 'Kürzel ändern' };
+let ausMehr = false; // kam man aus den Einstellungen? Dann führt der Knopf oben links dorthin zurück
 function zeigeBereich(name, titelText) {
+  ausMehr = name !== 'mehr' && $('verwaltung').open && (ausMehr || !$('mehr').hidden);
+  $('verwaltungZu').textContent = ausMehr ? '‹' : '✕'; $('verwaltungZu').setAttribute('aria-label', ausMehr ? 'Zurück zu den Einstellungen' : 'Schließen');
   Object.keys(BEREICHE).forEach(x => { $(x).hidden = x !== name; });
   $('verwaltungTitel').textContent = titelText || BEREICHE[name];
   if (!breit()) zeigeSeite(false);
@@ -200,7 +211,8 @@ document.querySelectorAll('[data-bereich]').forEach(b => b.onclick = () => {
   if (b.dataset.bereich === 'personen' && !personen) ruf('werSiehtWas', [], r => { personen = r; zeigePersonen(); });
 });
 $('eingangKnopf').onclick = () => { if (ein) { zeigeEingang(); zeigeBereich('eingang'); } };
-$('verwaltungZu').onclick = () => { if (!beschaeftigt) $('verwaltung').close(); };
+$('verwaltungZu').onclick = () => { if (beschaeftigt) return; if (ausMehr) zeigeBereich('mehr'); else $('verwaltung').close(); };
+$('einstellungsRad').onclick = () => { if (ein) zeigeBereich('mehr'); };
 $('verwaltung').oncancel = e => { if (beschaeftigt) e.preventDefault(); };
 $('verwaltung').onclick = e => { if (e.target === $('verwaltung') && !beschaeftigt) $('verwaltung').close(); };
 document.querySelectorAll('[name=sicht]').forEach(r => r.onchange = () => { sicht = r.value; if (personen) zeigePersonen(); });
@@ -221,7 +233,7 @@ async function aktualisieren() {
   laeuft--; zeigeArbeit();
   if (z === zugang && z) { veraltet(); ladeEingang(); }
 }
-$('neuLaden').onclick = () => { if (!breit()) zeigeSeite(false); aktualisieren(); };
+$('neuLaden').onclick = () => { $('verwaltung').close(); aktualisieren(); };
 
 /* ---------- Öffnen und Trennen ---------- */
 
@@ -232,11 +244,11 @@ function zeigeStart(text) {
   $('startMeldung').textContent = text || '';
 }
 function leeren(text) {
-  waehlt = false; zugang = null; ein = stand = personen = null; gruppen = []; eingang = { termine: [], fehler: [] }; stufe++; lager.clear(); anker = heute();
+  waehlt = false; zugang = null; ein = stand = personen = null; gruppen = []; eingang = { termine: [], fehler: [] }; stufe++; lager.clear(); haken = new Set(); anker = heute();
   schliesse(true);
   if ($('farbwahl').open) $('farbwahl').close();
   if ($('verwaltung').open) $('verwaltung').close();
-  ['buehne', 'links', 'fragen', 'hinweise', 'gruppen', 'personenListe', 'kalenderListe', 'gruppenListe', 'eingangListe', 'eingangWahl', 'gruppe', 'kuerzelListe'].forEach(id => $(id).replaceChildren());
+  ['buehne', 'gratulieren', 'links', 'fragen', 'hinweise', 'gruppen', 'personenListe', 'kalenderListe', 'gruppenListe', 'eingangListe', 'eingangWahl', 'gruppe', 'kuerzelListe'].forEach(id => $(id).replaceChildren());
   $('papierkorb').querySelector('div').replaceChildren();
   $('leiste').hidden = true; $('zahl').hidden = true; $('titel').textContent = '';
   melde(''); zeigeStart(text);
@@ -251,7 +263,7 @@ async function oeffnen(z) {
   try {
     const e = await frage('einstellungenLaden', []);
     if (zugang !== z) return;
-    ein = e; melde('');
+    ein = e; setzeHaken(e.gratuliert); melde('');
     zeigeKalender(); zeichne(); zeigeMiniMonat();
     const [d] = await Promise.all([frage('seiteLaden', []), lade()]);
     if (zugang !== z) return;

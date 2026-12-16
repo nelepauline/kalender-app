@@ -18,10 +18,10 @@ const lager = new Map(); // 'JJJJ-MM' → { termine, ids, alt }
 let stufe = 0, laeuft = 0;
 
 const monateVon = (ab, bis) => { const r = []; for (let m = ab.slice(0, 7) + '-01'; m < bis; m = plusMonate(m, 1)) r.push(m.slice(0, 7)); return r; };
-async function ladeMonat(monat) {
+async function ladeMonat(monat, gilt = sichtbar) {
   const fach = lager.get(monat) || { termine: [], ids: new Set(), alt: false, holt: new Set() };
   lager.set(monat, fach);
-  const ids = ein.kalender.filter(k => sichtbar(k) && !fach.holt.has(k.id) && (fach.alt || !fach.ids.has(k.id))).map(k => k.id);
+  const ids = ein.kalender.filter(k => gilt(k) && !fach.holt.has(k.id) && (fach.alt || !fach.ids.has(k.id))).map(k => k.id);
   if (!ids.length) return;
   const meine = stufe, fuer = zugang;
   ids.forEach(i => fach.holt.add(i));
@@ -31,7 +31,7 @@ async function ladeMonat(monat) {
     if (meine !== stufe || fuer !== zugang) return;
     fach.termine = fach.termine.filter(t => !ids.includes(t.kal)).concat(r.termine);
     ids.forEach(i => fach.ids.add(i));
-    if (fach.alt && ein.kalender.every(k => !sichtbar(k) || ids.includes(k.id))) { fach.alt = false; fach.ids = new Set(ids); } // andere Kalender neu holen, sobald sie gezeigt werden
+    if (fach.alt && ein.kalender.every(k => !gilt(k) || ids.includes(k.id))) { fach.alt = false; fach.ids = new Set(ids); } // andere Kalender neu holen, sobald sie gezeigt werden
     if (r.fehler.length && !$('meldung').textContent) melde('Nicht gelesen werden konnte: ' + r.fehler.map(i => kalenderMit(i).name).join(', '));
     zeichne();
   } catch (f) { if (meine === stufe && fuer === zugang) melde('Das hat nicht geklappt: ' + f.message, true); }
@@ -40,10 +40,11 @@ async function ladeMonat(monat) {
 async function lade() {
   if (!ein || !zugang) return;
   const [ab, bis] = zeitraum(), da = monateVon(ab, bis), meine = stufe;
-  await Promise.all(da.map(ladeMonat));
+  await Promise.all(da.map(m => ladeMonat(m)));
   if (meine !== stufe || !zugang) return;
   ladeMonat(plusMonate(da[da.length - 1] + '-01', 1).slice(0, 7)); // Nachbarn schon mal holen
   ladeMonat(plusMonate(da[0] + '-01', -1).slice(0, 7));
+  ladeGeburtstage();
 }
 /** Nach einer Änderung: alles neu holen, bis dahin das Alte zeigen. */
 function veraltet() {
@@ -64,9 +65,9 @@ function gruppeFuer(name, fest) {
   return ein.gruppen.find(g => g.id === fest) || ein.gruppen.find(g => g.worte.some(w => n.includes(w.toLowerCase()))) || null;
 }
 /** Sichtbare Termine, verknüpfte nur einmal. */
-function sammle(ab, bis) {
+function sammle(ab, bis, gilt = sichtbar) {
   const da = new Set(), fest = {}, je = new Map(), an = {};
-  ein.kalender.forEach(k => { an[k.id] = sichtbar(k); });
+  ein.kalender.forEach(k => { an[k.id] = gilt(k); });
   monateVon(ab, bis).forEach(m => (lager.get(m) || { termine: [] }).termine.forEach(t => {
     const nr = t.kal + '|' + t.ev;
     if (da.has(nr)) return;
@@ -79,7 +80,7 @@ function sammle(ab, bis) {
   return [...je.values()].map(t => {
     const k = kalenderMit(t.kal), g = gruppeFuer(t.name, fest[t.key] || t.gruppe);
     const dauer = t.ganz ? 1440 : tageDazwischen(t.tag, t.bisTag) * 1440 + minuten(t.bis) - minuten(t.von);
-    return Object.assign({}, t, { name: t.name || '(ohne Namen)', k, g, farbe: g ? g.farbe : k.farbe, balken: t.ganz || dauer >= 1440 });
+    return Object.assign({}, t, { name: t.name || '(ohne Namen)', k, g, farbe: g ? g.farbe : k.farbe, grat: !!(g && g.gratulieren), balken: t.ganz || dauer >= 1440 });
   }).sort((a, b) => (a.tag + (a.balken ? '' : a.von)).localeCompare(b.tag + (b.balken ? '' : b.von)) || b.bisTag.localeCompare(a.bisTag) || a.name.localeCompare(b.name));
 }
 /** Fläche in der Farbe der Gruppe (sonst des Kalenders), Streifen immer in der Farbe des Kalenders. */
@@ -88,7 +89,7 @@ function faerbe(b, t) { b.style.setProperty('--f', ton(t.farbe)); b.style.setPro
 function chip(t, art, zeit, eng) {
   const b = el('button', '', 'chip ' + art);
   b.type = 'button'; faerbe(b, t);
-  b.append(el('span', t.name, 'name'));
+  b.append(el('span', (t.grat ? gratuliert(t) ? '✓ ' : '○ ' : '') + t.name, 'name'));
   if (art === 'balken' && zeit) b.prepend(el('span', zeit, 'uhr'));
   if (art === 'feld') {
     if (eng) b.classList.add('eng');
@@ -99,7 +100,7 @@ function chip(t, art, zeit, eng) {
   const ende = t.bis === '24:00' ? '00:00' : t.bis;
   const wann = schreibTag(t.tag, { weekday: 'long', day: 'numeric', month: 'long' }) + (t.ganz ? ', ganztägig' : ', ' + t.von + ' bis ' + ende);
   b.title = t.name + '\n' + (t.ganz ? 'Ganztägig' : t.von + '–' + ende) + '\n' + t.k.name + (t.g ? ' · ' + t.g.name : '');
-  b.setAttribute('aria-label', t.name + ', ' + wann + ', ' + t.k.name + (t.g ? ', ' + t.g.name : ''));
+  b.setAttribute('aria-label', t.name + ', ' + wann + ', ' + t.k.name + (t.g ? ', ' + t.g.name : '') + (t.grat ? gratuliert(t) ? ', gratuliert' : ', noch nicht gratuliert' : ''));
   if (t.bisTag < heute() || (t.bisTag === heute() && !t.ganz && minuten(t.bis) < jetzt())) b.classList.add('vorbei');
   b.onclick = e => { e.stopPropagation(); oeffneTermin(t); };
   return b;
@@ -257,7 +258,8 @@ function zeichneListe() {
       z.textContent = x.ganz ? 'ganztägig' : x.von + '–' + (x.bis === '24:00' ? '00:00' : x.bis);
       const wo = [x.k.name].concat((x.kals || []).filter(k => k !== x.kal).map(k => kalenderMit(k).name)).join(', ');
       text.append(el('div', x.name, 'titel'), el('div', wo + (x.g ? ' · ' + x.g.name : '') + (x.wem ? ' · von ' + x.wem : '') + (x.ort ? ' · ' + x.ort : ''), 'leise'));
-      b.append(z, text); b.onclick = () => oeffneTermin(x); raus.push(b);
+      b.append(z, text); b.onclick = () => oeffneTermin(x);
+      if (x.grat) { const r = el('div', '', 'mithaken'); r.append(b, hakenKnopf(x)); raus.push(r); } else raus.push(b);
     });
   }
   const box = el('div', '', 'terminliste');
@@ -291,6 +293,7 @@ function zeichne() {
   if (wahl.ansicht === 'monat') zeichneMonat();
   else if (wahl.ansicht === 'liste') zeichneListe();
   else { for (let t = ab; t < bis; t = plusTage(t, 1)) tage.push(t); zeichneRaster(tage); }
+  zeigeGratulieren();
 }
 function zeigeAnsicht(art, tag) {
   wahl.ansicht = art; if (tag) anker = tag;
@@ -317,6 +320,44 @@ $('buehne').addEventListener('touchend', e => {
   wisch = null;
   if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 2) blaettere(x < 0 ? 1 : -1);
 }, { passive: true });
+
+// Mac: Pfeil links und rechts blättert, hoch und runter scrollt (im Monat: blättert)
+const frei = () => ein && zugang && !document.querySelector('dialog[open]') && $('schleier').hidden;
+let letzteTaste = 0;
+document.addEventListener('keydown', e => {
+  if (!frei() || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const b = $('buehne'), hoch = { ArrowUp: -1, ArrowDown: 1 }[e.key], seite = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || (b.scrollHeight <= b.clientHeight + 2 && hoch);
+  if (!seite && !hoch) return;
+  e.preventDefault();
+  if (!seite) b.scrollBy({ top: hoch * 80 });
+  else if (Date.now() - letzteTaste > 150) { letzteTaste = Date.now(); blaettere(seite); } // gedrückt halten: nicht zu schnell
+});
+
+// Mausrad: seitlich blättert. Nach oben oder unten wird gescrollt, und wer am Rand weiterdreht, blättert auch.
+const rad = { summe: 0, zuletzt: 0, geblaettert: 0, scrollt: false, ruhe: true };
+$('buehne').addEventListener('wheel', e => {
+  if (!frei() || e.ctrlKey) return; // ctrlKey = Zoomen mit zwei Fingern
+  const b = $('buehne'), mal = e.deltaMode === 1 ? 30 : e.deltaMode === 2 ? 400 : 1, jetztMs = Date.now(), pause = jetztMs - rad.zuletzt;
+  const x = e.deltaX * mal, y = e.deltaY * mal, quer = Math.abs(x) > Math.abs(y), d = quer ? x : y;
+  if (!d) return;
+  rad.zuletzt = jetztMs;
+  if (pause > 180) { rad.ruhe = true; rad.scrollt = false; }
+  if (pause > 900 || Math.sign(d) !== Math.sign(rad.summe)) rad.summe = 0;
+  if (!rad.ruhe) { // gerade geblättert: Nachrollen nicht noch einmal zählen
+    if (jetztMs - rad.geblaettert < 700 || Math.abs(d) < 40) { e.preventDefault(); return; }
+    rad.ruhe = true;
+  }
+  const passt = b.scrollHeight <= b.clientHeight + 2, rand = d > 0 ? b.scrollTop + b.clientHeight >= b.scrollHeight - 2 : b.scrollTop <= 1;
+  if (!quer && !passt && !rand) { rad.scrollt = true; rad.summe = 0; return; }
+  if (!quer && rad.scrollt) return; // erst am Rand angekommen: kurz loslassen, dann weiterdrehen
+  e.preventDefault();
+  rad.summe += d;
+  if (Math.abs(rad.summe) < (quer ? 100 : passt ? 120 : 240)) return;
+  const n = Math.sign(rad.summe);
+  Object.assign(rad, { summe: 0, geblaettert: jetztMs, ruhe: false, scrollt: false });
+  blaettere(n);
+  if (!quer && n < 0) b.scrollTop = b.scrollHeight; // rückwärts geht es unten weiter
+}, { passive: false });
 let groesse = 0;
 new ResizeObserver(() => { cancelAnimationFrame(groesse); groesse = requestAnimationFrame(zeichne); }).observe($('buehne'));
 setInterval(() => { if (!document.hidden && !beschaeftigt) zeichne(); }, 6e4); // rote Linie wandert mit

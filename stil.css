@@ -62,7 +62,7 @@ button.farbe { flex:none; display:grid; place-items:center; width:28px; height:2
 .kw { align-self:center; text-align:center; color:var(--leise); font-size:12px; } .tagname { border:0; background:none; padding:2px 0 6px; line-height:1.2; display:flex; flex-direction:column; align-items:center; gap:3px; } .tagname span { font-size:13px; font-weight:400; color:var(--leise); } .tagname b, .mtag { border-radius:8px; text-align:center; } .tagname b { font-size:18px; font-weight:600; width:34px; line-height:34px; } .tagname.heute b, .mtag.heute { background:var(--akzent); color:var(--auf); }
 .links { display:grid; place-items:end center; } .links .rund { min-height:30px; height:30px; } .ganz { display:grid; grid-template-columns:repeat(var(--tage),minmax(0,1fr)); grid-auto-rows:23px; min-height:8px; } .gzelle { cursor:pointer; }
 .uhren { position:relative; } .uhren span { position:absolute; right:8px; transform:translateY(-50%); font-size:11px; color:var(--leise); font-variant-numeric:tabular-nums; }
-.spalte { position:relative; cursor:pointer; background-image:linear-gradient(var(--fein) 1px,transparent 1px); background-size:100% calc(var(--h) * 2); } .jetzt { position:absolute; left:0; right:0; height:2px; border-radius:1px; background:var(--akzent); z-index:2; pointer-events:none; }
+.spalte { position:relative; cursor:pointer; background-image:linear-gradient(var(--linie) 1px,transparent 1px),linear-gradient(var(--fein) 1px,transparent 1px); background-size:100% calc(var(--h) * 2),100% var(--h); } .jetzt { position:absolute; left:0; right:0; height:2px; border-radius:1px; background:var(--akzent); z-index:2; pointer-events:none; }
 
 /* Monat */
 .monatsansicht { display:flex; flex-direction:column; min-height:100%; padding-left:8px; } .mkopf { position:sticky; top:0; z-index:3; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); background:var(--karte); text-align:center; font-size:13px; color:var(--leise); padding:2px 0 8px; }
@@ -84,6 +84,16 @@ label.an { justify-content:space-between; } label.an > span:not(.punkt) { flex:1
 .auswahl { display:flex; flex-wrap:wrap; gap:8px; } .pille { position:relative; flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:8px; margin:0; min-height:44px; padding:8px 12px; border:1px solid var(--linie); border-radius:10px; cursor:pointer; white-space:nowrap; font-size:15px; } .pille input { position:absolute; opacity:0; inset:0; width:100%; height:100%; } .pille:has(:checked) { border-color:var(--text); background:var(--grund); font-weight:600; } .pille:has(:focus-visible) { outline:2px solid var(--akzent); outline-offset:2px; }
 
 .stehtin { margin:0 0 14px; font-size:15px; } .stehtin > div { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-height:28px; } .kalname { display:inline-flex; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere; }
+
+.wochentage { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:12px; } .wochentage button { padding:0; } .wochentage button[aria-pressed=true] { background:var(--akzent); border-color:var(--akzent); color:var(--auf); }
+
+
+/* Einstellungen */
+#einstellungsRad { position:sticky; bottom:calc(-24px - env(safe-area-inset-bottom)); display:flex; align-items:center; gap:10px; width:calc(100% + 36px); margin:18px -18px 0; padding:12px 18px; border:0; border-top:1px solid var(--linie); border-radius:0; background:var(--seite); text-align:left; } #einstellungsRad svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; } #mehr h2 { font-size:13px; font-weight:600; color:var(--leise); margin:22px 0 6px; } #mehr h2:first-child { margin-top:0; }
+
+/* Geburtstage */
+#gratulieren { flex:none; max-height:132px; overflow-y:auto; background:var(--warngrund); color:var(--warn); padding:4px calc(env(safe-area-inset-right) + 12px) 4px calc(env(safe-area-inset-left) + 16px); } .gzeile { display:flex; align-items:center; gap:10px; min-height:40px; } .gzeile .gname { flex:1; min-width:0; min-height:36px; padding:0; border:0; background:none; color:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .gzeile .klein { flex:none; color:var(--text); }
+.mithaken { display:flex; align-items:center; gap:8px; margin-bottom:4px; } .mithaken .termin { flex:1; min-width:0; margin:0; } .abhaken { flex:none; width:36px; height:36px; min-height:0; padding:0; border:2px solid var(--leise); border-radius:50%; font-weight:700; } .abhaken[aria-pressed=true] { background:var(--akzent); border-color:var(--akzent); color:var(--auf); }
 
 /* Verwaltung */
 .hinweis, .frage { background:var(--warngrund); color:var(--warn); padding:12px 14px; border-radius:12px; margin-bottom:12px; } .hinweis > :first-child { margin-top:0; } .hinweis button, .frage button { color:var(--text); } .frage h2 { font-size:16px; }
